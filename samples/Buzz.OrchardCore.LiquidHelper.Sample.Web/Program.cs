@@ -1,8 +1,6 @@
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-using OrchardCore.Logging;
 
 namespace Buzz.OrchardCore.LiquidHelper.Sample.Web;
 
@@ -13,9 +11,7 @@ public class Program
 
     public static IHost BuildHost(string[] args) =>
         Host.CreateDefaultBuilder(args)
-            .ConfigureLogging(logging => logging.ClearProviders())
             .ConfigureWebHostDefaults(webBuilder => webBuilder
-                .UseNLogWeb()
                 .UseStartup<Startup>()
             ).Build();
 }

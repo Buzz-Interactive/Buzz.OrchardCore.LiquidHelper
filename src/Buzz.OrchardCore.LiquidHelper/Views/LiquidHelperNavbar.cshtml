@@ -1,0 +1,38 @@
+@using OrchardCore.ResourceManagement
+
+@inject IResourceManager ResourceManager
+
+@{
+    ResourceManager.RegisterResource("script", "liquid-helper").AtFoot();
+    ResourceManager.RegisterResource("stylesheet", "liquid-helper").AtHead();
+}
+
+<button id="liquid-helper-btn"
+        type="button"
+        class="btn btn-sm btn-outline-secondary"
+        title="Liquid Helper"
+        data-bs-toggle="modal"
+        data-bs-target="#liquidHelperModal">
+    <i class="fa-solid fa-code"></i>
+    <span class="d-none d-md-inline ms-1">Liquid</span>
+</button>
+
+<!-- Modal shell (Vue app mounts inside) -->
+<div class="modal fade" id="liquidHelperModal" tabindex="-1"
+     aria-labelledby="liquidHelperModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="liquidHelperModalLabel">
+                    Liquid Helper
+                </h5>
+                <button type="button" class="btn-close"
+                        data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="liquid-helper-app">
+                <!-- Vue app mounts here in Phase 7 -->
+                <p class="text-muted">Loading...</p>
+            </div>
+        </div>
+    </div>
+</div>

@@ -21,9 +21,9 @@ The `samples/` folder contains a host web app for local development/testing. The
 - [x] Project compiles and sample site boots
 
 ### Phase 2: Navbar Button
-- [ ] `LiquidHelperNavbarDisplayDriver` (DisplayDriver<Navbar>)
-- [ ] `LiquidHelperNavbar.cshtml` Razor view
-- [ ] `ResourceManifest.cs` for CSS/JS
+- [x] `LiquidHelperNavbarDisplayDriver` (DisplayDriver<Navbar>)
+- [x] `LiquidHelperNavbar.cshtml` Razor view
+- [x] `ResourceManifest.cs` for CSS/JS
 - [ ] Button visible in admin toolbar
 
 ### Phase 3: Data Models
