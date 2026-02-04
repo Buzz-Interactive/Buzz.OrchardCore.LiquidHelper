@@ -2,10 +2,31 @@
 
 ## Module Identity
 
-- **Module ID**: `BuzzInteractive.LiquidHelper`
-- **Feature ID**: `BuzzInteractive.LiquidHelper`
-- **Namespace**: `BuzzInteractive.LiquidHelper`
-- **Target**: OrchardCore 2.x (stable branch)
+- **Module ID**: `Buzz.OrchardCore.LiquidHelper`
+- **Feature ID**: `Buzz.OrchardCore.LiquidHelper`
+- **Namespace**: `Buzz.OrchardCore.LiquidHelper`
+- **Target**: OrchardCore 2.x (stable branch, version tracked in `Common.props`)
+
+## Project Layout Convention
+
+Follows the same structure as `Buzz.OrchardCore.Events`:
+
+```
+├── Common.props              # Shared version variables (OrchardCoreVersion, etc.)
+├── NuGet.config              # NuGet + CloudSmith + BuzzNuGet feeds
+├── Buzz.OrchardCore.LiquidHelper.sln
+├── src/
+│   ├── Directory.Build.props     # Imports Common.props, sets target framework
+│   ├── Directory.Build.targets   # Central package version management
+│   └── Buzz.OrchardCore.LiquidHelper/
+├── samples/
+│   ├── Directory.Build.props
+│   ├── Directory.Build.targets
+│   └── Buzz.OrchardCore.LiquidHelper.Sample.Web/
+└── tests/
+    ├── Directory.Build.props
+    └── Buzz.OrchardCore.LiquidHelper.Tests/
+```
 
 ## OrchardCore Patterns Used
 
@@ -14,12 +35,14 @@
 OC 2.x uses `DisplayDriver<Navbar>` to add items to the admin toolbar. The driver returns a shape that renders as a button.
 
 **Reference implementations**:
-- `UserMenuNavbarDisplayDriver` → `OrchardCore.Users.Drivers`
-- `VisitSiteNavbarDisplayDriver` → `OrchardCore.Admin.Drivers`
-- `NotificationNavbarDisplayDriver` → `OrchardCore.Notifications.Drivers`
+- `UserMenuNavbarDisplayDriver` — `OrchardCore.Users.Drivers`
+- `VisitSiteNavbarDisplayDriver` — `OrchardCore.Admin.Drivers`
+- `NotificationNavbarDisplayDriver` — `OrchardCore.Notifications.Drivers`
 
 **Pattern**:
 ```csharp
+namespace Buzz.OrchardCore.LiquidHelper.DisplayDrivers;
+
 public sealed class LiquidHelperNavbarDisplayDriver : DisplayDriver<Navbar>
 {
     public override IDisplayResult Display(Navbar model, BuildDisplayContext context)
@@ -40,14 +63,18 @@ services.AddDisplayDriver<Navbar, LiquidHelperNavbarDisplayDriver>();
 Adds a settings section to each content field's configuration in the content type editor. Used by Lucene/Elasticsearch to add per-field indexing checkboxes.
 
 **Reference implementations**:
-- `ContentPickerFieldLuceneEditorSettingsDriver` → `OrchardCore.Search.Lucene.Settings`
-- `ContentPickerFieldElasticEditorSettingsDriver` → `OrchardCore.Search.Elasticsearch.Drivers`
+- `ContentPickerFieldLuceneEditorSettingsDriver` — `OrchardCore.Search.Lucene.Settings`
+- `ContentPickerFieldElasticEditorSettingsDriver` — `OrchardCore.Search.Elasticsearch.Drivers`
 
 **Pattern**:
 ```csharp
-public sealed class LiquidHelperFieldSettingsDriver : ContentPartFieldDefinitionDisplayDriver
+namespace Buzz.OrchardCore.LiquidHelper.DisplayDrivers;
+
+public sealed class LiquidHelperFieldSettingsDisplayDriver
+    : ContentPartFieldDefinitionDisplayDriver
 {
-    public override IDisplayResult Edit(ContentPartFieldDefinition model, BuildEditorContext context)
+    public override IDisplayResult Edit(ContentPartFieldDefinition model,
+        BuildEditorContext context)
     {
         return Initialize<LiquidHelperFieldSettingsViewModel>(
             "LiquidHelperFieldSettings_Edit",
@@ -76,36 +103,36 @@ public sealed class LiquidHelperFieldSettingsDriver : ContentPartFieldDefinition
 
 **Registration in Startup.cs**:
 ```csharp
-services.AddContentPartFieldDefinitionDisplayDriver<LiquidHelperFieldSettingsDriver>();
+services.AddContentPartFieldDefinitionDisplayDriver<LiquidHelperFieldSettingsDisplayDriver>();
 ```
 
-### 3. ResourceManagementOptionsConfiguration — Scripts & Styles
+### 3. ResourceManifest.cs — Scripts & Styles
 
-Registers JS/CSS resources that can be required by shape templates.
+Registers JS/CSS resources that can be required by shape templates. Convention uses a separate `ResourceManifest.cs` file (not `ResourceManagementOptionsConfiguration`).
 
-**Reference implementations**:
-- `OrchardCore.ContentPreview.ResourceManagementOptionsConfiguration`
-- `OrchardCore.Media.ResourceManagementOptionsConfiguration`
+**Reference**: `Buzz.OrchardCore.Events.ResourceManifest`
 
 **Pattern**:
 ```csharp
-public sealed class ResourceManagementOptionsConfiguration
+namespace Buzz.OrchardCore.LiquidHelper;
+
+public sealed class ResourceManifest
     : IConfigureOptions<ResourceManagementOptions>
 {
     private static readonly ResourceManifest _manifest;
 
-    static ResourceManagementOptionsConfiguration()
+    static ResourceManifest()
     {
         _manifest = new ResourceManifest();
 
         _manifest
             .DefineScript("liquid-helper")
-            .SetUrl("~/BuzzInteractive.LiquidHelper/Scripts/liquid-helper.js")
+            .SetUrl("~/Buzz.OrchardCore.LiquidHelper/Scripts/liquid-helper.js")
             .SetVersion("1.0.0");
 
         _manifest
             .DefineStyle("liquid-helper")
-            .SetUrl("~/BuzzInteractive.LiquidHelper/Styles/liquid-helper.css")
+            .SetUrl("~/Buzz.OrchardCore.LiquidHelper/Styles/liquid-helper.css")
             .SetVersion("1.0.0");
     }
 
@@ -120,12 +147,10 @@ public sealed class ResourceManagementOptionsConfiguration
 
 Admin-only controller that serves the dictionary data as JSON.
 
-**Reference implementations**:
-- `OrchardCore.Admin.Controllers.AdminController`
-- `OrchardCore.Demo.Controllers.ContentApiController`
-
 **Pattern**:
 ```csharp
+namespace Buzz.OrchardCore.LiquidHelper.Controllers;
+
 [Admin("LiquidHelper/{action}", "LiquidHelper.{action}")]
 public sealed class LiquidHelperAdminController : Controller
 {
@@ -142,23 +167,25 @@ public sealed class LiquidHelperAdminController : Controller
 Used to enumerate all content types, parts, and fields at runtime.
 
 **Key methods**:
-- `ListTypeDefinitions()` — all content types
-- Each type has `.Parts` → each part has `.PartDefinition.Fields`
+- `ListTypeDefinitionsAsync()` — all content types
+- Each type has `.Parts` — each part has `.PartDefinition.Fields`
 - Each field has `.GetSettings<T>()` for custom settings
 
 ### 6. Manifest.cs — Module Declaration
 
-**Pattern**:
+Follows the Buzz convention with `Id` field and `Category = "Buzz CMS"`:
+
 ```csharp
 using OrchardCore.Modules.Manifest;
 
 [assembly: Module(
     Name = "Liquid Helper",
+    Id = "Buzz.OrchardCore.LiquidHelper",
     Author = "Buzz Interactive",
-    Website = "https://buzzinteractive.com",
+    Website = "https://buzzinteractive.co.uk",
     Version = "1.0.0",
     Description = "Provides a searchable Liquid reference modal in the admin toolbar.",
-    Category = "Content",
+    Category = "Buzz CMS",
     Dependencies = new[]
     {
         "OrchardCore.Admin",
@@ -210,3 +237,12 @@ The helper generates different Liquid expressions depending on where they'll be 
 | Textarea | `document.activeElement.tagName === 'TEXTAREA'` | `selectionStart`/`selectionEnd` manipulation | Clipboard |
 | Trumbowyg | `document.querySelector('.trumbowyg-editor')` | `document.execCommand('insertText')` | Clipboard |
 | None | No editor detected | — | Clipboard only |
+
+## Test Strategy
+
+Unit tests using xunit + NSubstitute + FluentAssertions. Focus on:
+- **Dictionary service**: manifest loading, content type enumeration, field filtering
+- **Field property mapping**: all field types resolve to correct properties
+- **Expression generation**: correct paths for each context (template/workflow/widget)
+
+Integration testing is done manually via the `samples/` project.

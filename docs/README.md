@@ -4,20 +4,26 @@ An admin toolbar button that opens a searchable modal containing all available L
 
 ## Quick Start
 
-This project builds as a standalone OrchardCore module (`BuzzInteractive.LiquidHelper`). Each phase below is independently executable — read the phase doc, implement it, check the boxes, and move on.
+This project builds as a standalone OrchardCore module (`Buzz.OrchardCore.LiquidHelper`). Each phase below is independently executable — read the phase doc, implement it, check the boxes, and move on.
+
+The `samples/` folder contains a host web app for local development/testing. The `tests/` folder contains xunit tests.
 
 ## Progress Tracker
 
 ### Phase 1: Scaffolding
-- [ ] `.csproj` with OC 2.x package references
+- [ ] Solution structure: `src/`, `samples/`, `tests/`
+- [ ] `Common.props`, `NuGet.config`, `Directory.Build.props/targets`
+- [ ] `.sln` file with solution folders
+- [ ] `src/Buzz.OrchardCore.LiquidHelper/Buzz.OrchardCore.LiquidHelper.csproj`
 - [ ] `Manifest.cs` with module/feature metadata
 - [ ] `Startup.cs` with DI registrations
-- [ ] Project compiles against OC packages
+- [ ] `samples/Buzz.OrchardCore.LiquidHelper.Sample.Web/` host project
+- [ ] Project compiles and sample site boots
 
 ### Phase 2: Navbar Button
 - [ ] `LiquidHelperNavbarDisplayDriver` (DisplayDriver<Navbar>)
 - [ ] `LiquidHelperNavbar.cshtml` Razor view
-- [ ] `ResourceManagementOptionsConfiguration` for CSS/JS
+- [ ] `ResourceManifest.cs` for CSS/JS
 - [ ] Button visible in admin toolbar
 
 ### Phase 3: Data Models
@@ -27,7 +33,7 @@ This project builds as a standalone OrchardCore module (`BuzzInteractive.LiquidH
 
 ### Phase 4: Field Settings (Per-Field Opt-In)
 - [ ] `LiquidHelperFieldSettings` model (`bool IncludeInHelper`)
-- [ ] `LiquidHelperFieldSettingsDriver` (ContentPartFieldDefinitionDisplayDriver)
+- [ ] `LiquidHelperFieldSettingsDisplayDriver` (ContentPartFieldDefinitionDisplayDriver)
 - [ ] `LiquidHelperFieldSettings_Edit.cshtml` Razor view
 - [ ] Checkbox appears in content type editor field settings
 
@@ -77,49 +83,88 @@ This project builds as a standalone OrchardCore module (`BuzzInteractive.LiquidH
 - [ ] Empty-state messaging
 - [ ] Clipboard fallback UI feedback
 
+### Phase 12: Tests
+- [ ] Test project scaffolding (`tests/Buzz.OrchardCore.LiquidHelper.Tests/`)
+- [ ] `LiquidHelperDictionaryService` unit tests
+- [ ] `LiquidHelperFieldSettings` round-trip tests
+- [ ] Field type property mapping tests
+- [ ] API response shape tests
+
 ## Key Decisions
 
 | Decision | Choice | Rationale |
 |---|---|---|
 | Target OC version | 2.x (stable) | Production use |
-| Namespace | `BuzzInteractive.LiquidHelper` | Own namespace, not OC |
+| Namespace | `Buzz.OrchardCore.LiquidHelper` | Matches Buzz convention |
 | Data source (filters) | Static JSON manifest | Comprehensive, maintainable |
 | Data source (fields) | `IContentDefinitionManager` | Dynamic, always current |
 | Field visibility | Per-field opt-in checkbox | Mirrors Lucene pattern |
 | UI framework | Vue.js 3 (CDN) | No build step needed |
 | Modal | Bootstrap 5 | Already in OC admin |
 | Editor support | Monaco, textarea, Trumbowyg | Covers all OC editors |
+| Test framework | xunit + NSubstitute + FluentAssertions | Matches Buzz convention |
 
-## File Structure (Target)
+## Repository Structure
 
 ```
-BuzzInteractive.LiquidHelper/
-├── Manifest.cs
-├── Startup.cs
-├── BuzzInteractive.LiquidHelper.csproj
-├── Controllers/
-│   └── LiquidHelperAdminController.cs
-├── Drivers/
-│   ├── LiquidHelperNavbarDisplayDriver.cs
-│   └── LiquidHelperFieldSettingsDriver.cs
-├── Models/
-│   ├── LiquidFilterInfo.cs
-│   ├── LiquidTagInfo.cs
-│   ├── ContentTypeFieldPath.cs
-│   └── LiquidHelperFieldSettings.cs
-├── Services/
-│   ├── ILiquidHelperDictionaryService.cs
-│   └── LiquidHelperDictionaryService.cs
-├── ViewModels/
-│   └── LiquidHelperFieldSettingsViewModel.cs
-├── Views/
-│   ├── LiquidHelperNavbar.cshtml
-│   └── LiquidHelperFieldSettings_Edit.cshtml
-├── wwwroot/
-│   ├── Scripts/
-│   │   └── liquid-helper.js          (Vue app)
-│   ├── Styles/
-│   │   └── liquid-helper.css
-│   └── liquid-manifest.json          (filter/tag data)
-└── ResourceManagementOptionsConfiguration.cs
+Buzz.OrchardCore.LiquidHelper/
+├── .vscode/
+│   ├── launch.json
+│   └── tasks.json
+├── Common.props
+├── NuGet.config
+├── Buzz.OrchardCore.LiquidHelper.sln
+├── README.md
+├── docs/                                    (build documentation)
+├── src/
+│   ├── Directory.Build.props
+│   ├── Directory.Build.targets
+│   └── Buzz.OrchardCore.LiquidHelper/
+│       ├── Manifest.cs
+│       ├── Startup.cs
+│       ├── ResourceManifest.cs
+│       ├── Buzz.OrchardCore.LiquidHelper.csproj
+│       ├── Controllers/
+│       │   └── LiquidHelperAdminController.cs
+│       ├── DisplayDrivers/
+│       │   ├── LiquidHelperNavbarDisplayDriver.cs
+│       │   └── LiquidHelperFieldSettingsDisplayDriver.cs
+│       ├── Models/
+│       │   ├── LiquidFilterInfo.cs
+│       │   ├── LiquidTagInfo.cs
+│       │   ├── ContentTypeFieldPath.cs
+│       │   └── LiquidHelperFieldSettings.cs
+│       ├── Services/
+│       │   ├── ILiquidHelperDictionaryService.cs
+│       │   └── LiquidHelperDictionaryService.cs
+│       ├── ViewModels/
+│       │   └── LiquidHelperFieldSettingsViewModel.cs
+│       ├── Views/
+│       │   ├── LiquidHelperNavbar.cshtml
+│       │   └── LiquidHelperFieldSettings_Edit.cshtml
+│       └── wwwroot/
+│           ├── Scripts/
+│           │   └── liquid-helper.js
+│           ├── Styles/
+│           │   └── liquid-helper.css
+│           └── liquid-manifest.json
+├── samples/
+│   ├── Directory.Build.props
+│   ├── Directory.Build.targets
+│   └── Buzz.OrchardCore.LiquidHelper.Sample.Web/
+│       ├── Buzz.OrchardCore.LiquidHelper.Sample.Web.csproj
+│       ├── Program.cs
+│       ├── Startup.cs
+│       ├── appsettings.json
+│       ├── appsettings.Development.json
+│       └── Properties/
+│           └── launchSettings.json
+└── tests/
+    ├── Directory.Build.props
+    └── Buzz.OrchardCore.LiquidHelper.Tests/
+        ├── Buzz.OrchardCore.LiquidHelper.Tests.csproj
+        ├── Services/
+        │   └── LiquidHelperDictionaryServiceTests.cs
+        └── Fixtures/
+            └── ContentDefinitionFixture.cs
 ```

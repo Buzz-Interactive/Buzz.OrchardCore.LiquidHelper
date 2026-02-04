@@ -52,9 +52,9 @@ The full manifest should be populated from `docs/reference/liquid-filters.md`.
 ### 2. `Services/ILiquidHelperDictionaryService.cs`
 
 ```csharp
-using BuzzInteractive.LiquidHelper.Models;
+using Buzz.OrchardCore.LiquidHelper.Models;
 
-namespace BuzzInteractive.LiquidHelper.Services;
+namespace Buzz.OrchardCore.LiquidHelper.Services;
 
 public interface ILiquidHelperDictionaryService
 {
@@ -66,13 +66,13 @@ public interface ILiquidHelperDictionaryService
 
 ```csharp
 using System.Text.Json;
-using BuzzInteractive.LiquidHelper.Models;
+using Buzz.OrchardCore.LiquidHelper.Models;
 using Microsoft.Extensions.FileProviders;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.Modules;
 
-namespace BuzzInteractive.LiquidHelper.Services;
+namespace Buzz.OrchardCore.LiquidHelper.Services;
 
 public sealed class LiquidHelperDictionaryService : ILiquidHelperDictionaryService
 {
@@ -237,7 +237,7 @@ public sealed class LiquidHelperDictionaryService : ILiquidHelperDictionaryServi
 ### 4. Startup.cs Addition
 
 ```csharp
-using BuzzInteractive.LiquidHelper.Services;
+using Buzz.OrchardCore.LiquidHelper.Services;
 
 // In ConfigureServices:
 services.AddScoped<ILiquidHelperDictionaryService,
@@ -247,7 +247,7 @@ services.AddScoped<ILiquidHelperDictionaryService,
 ## IModuleFileProvider Note
 
 If `IModuleFileProvider` is not available or causes issues, alternatives:
-- Use `IWebHostEnvironment.ContentRootFileProvider` with a path like `Areas/BuzzInteractive.LiquidHelper/wwwroot/liquid-manifest.json`
+- Use `IWebHostEnvironment.ContentRootFileProvider` with a path like `Areas/Buzz.OrchardCore.LiquidHelper/wwwroot/liquid-manifest.json`
 - Embed the JSON as an embedded resource and read via `Assembly.GetManifestResourceStream`
 - Use `IOptions<StaticFileOptions>` to locate the file
 

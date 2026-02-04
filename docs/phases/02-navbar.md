@@ -4,9 +4,9 @@
 Add a button to the OrchardCore admin toolbar that will trigger the Liquid Helper modal. Register CSS/JS resources.
 
 ## Checklist
-- [ ] Create `Drivers/LiquidHelperNavbarDisplayDriver.cs`
+- [ ] Create `DisplayDrivers/LiquidHelperNavbarDisplayDriver.cs`
 - [ ] Create `Views/LiquidHelperNavbar.cshtml`
-- [ ] Create `ResourceManagementOptionsConfiguration.cs`
+- [ ] Create `ResourceManifest.cs`
 - [ ] Create placeholder `wwwroot/Scripts/liquid-helper.js`
 - [ ] Create placeholder `wwwroot/Styles/liquid-helper.css`
 - [ ] Register driver and resource config in `Startup.cs`
@@ -17,14 +17,14 @@ Add a button to the OrchardCore admin toolbar that will trigger the Liquid Helpe
 
 ## Files to Create
 
-### 1. `Drivers/LiquidHelperNavbarDisplayDriver.cs`
+### 1. `src/Buzz.OrchardCore.LiquidHelper/DisplayDrivers/LiquidHelperNavbarDisplayDriver.cs`
 
 ```csharp
 using OrchardCore.Admin.Models;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 
-namespace BuzzInteractive.LiquidHelper.Drivers;
+namespace Buzz.OrchardCore.LiquidHelper.DisplayDrivers;
 
 public sealed class LiquidHelperNavbarDisplayDriver : DisplayDriver<Navbar>
 {
@@ -41,7 +41,7 @@ public sealed class LiquidHelperNavbarDisplayDriver : DisplayDriver<Navbar>
 - `Location("Detail", "Content:15")` — position after built-in items (adjust number to reorder)
 - The shape name `"LiquidHelperNavbar"` maps to `Views/LiquidHelperNavbar.cshtml`
 
-### 2. `Views/LiquidHelperNavbar.cshtml`
+### 2. `src/Buzz.OrchardCore.LiquidHelper/Views/LiquidHelperNavbar.cshtml`
 
 ```html
 @using OrchardCore.ResourceManagement
@@ -90,31 +90,31 @@ public sealed class LiquidHelperNavbarDisplayDriver : DisplayDriver<Navbar>
 - The `#liquid-helper-app` div is where the Vue app will mount (Phase 7)
 - Resources are registered via `IResourceManager` in the view itself
 
-### 3. `ResourceManagementOptionsConfiguration.cs`
+### 3. `src/Buzz.OrchardCore.LiquidHelper/ResourceManifest.cs`
 
 ```csharp
 using Microsoft.Extensions.Options;
 using OrchardCore.ResourceManagement;
 
-namespace BuzzInteractive.LiquidHelper;
+namespace Buzz.OrchardCore.LiquidHelper;
 
-public sealed class ResourceManagementOptionsConfiguration
+public sealed class ResourceManifest
     : IConfigureOptions<ResourceManagementOptions>
 {
-    private static readonly ResourceManifest _manifest;
+    private static readonly OrchardCore.ResourceManagement.ResourceManifest _manifest;
 
-    static ResourceManagementOptionsConfiguration()
+    static ResourceManifest()
     {
-        _manifest = new ResourceManifest();
+        _manifest = new OrchardCore.ResourceManagement.ResourceManifest();
 
         _manifest
             .DefineScript("liquid-helper")
-            .SetUrl("~/BuzzInteractive.LiquidHelper/Scripts/liquid-helper.js")
+            .SetUrl("~/Buzz.OrchardCore.LiquidHelper/Scripts/liquid-helper.js")
             .SetVersion("1.0.0");
 
         _manifest
             .DefineStyle("liquid-helper")
-            .SetUrl("~/BuzzInteractive.LiquidHelper/Styles/liquid-helper.css")
+            .SetUrl("~/Buzz.OrchardCore.LiquidHelper/Styles/liquid-helper.css")
             .SetVersion("1.0.0");
     }
 
@@ -124,6 +124,8 @@ public sealed class ResourceManagementOptionsConfiguration
     }
 }
 ```
+
+> **Note**: The class name `ResourceManifest` collides with `OrchardCore.ResourceManagement.ResourceManifest`. Fully-qualify the OC type in the static field and constructor, or rename the class to `ResourceManifestConfiguration`. Check which pattern `Buzz.OrchardCore.Events` uses and follow that.
 
 ### 4. Placeholder `wwwroot/Scripts/liquid-helper.js`
 
@@ -142,28 +144,26 @@ console.log('Liquid Helper module loaded');
 
 ### 6. Startup.cs Additions
 
-Add to `ConfigureServices`:
-
 ```csharp
-using BuzzInteractive.LiquidHelper.Drivers;
+using Buzz.OrchardCore.LiquidHelper.DisplayDrivers;
+using Microsoft.Extensions.Options;
 using OrchardCore.Admin.Models;
 using OrchardCore.DisplayManagement.Handlers;
-using Microsoft.Extensions.Options;
 using OrchardCore.ResourceManagement;
 
 // In ConfigureServices:
 services.AddDisplayDriver<Navbar, LiquidHelperNavbarDisplayDriver>();
-services.AddTransient<IConfigureOptions<ResourceManagementOptions>,
-    ResourceManagementOptionsConfiguration>();
+services.AddTransient<IConfigureOptions<ResourceManagementOptions>, ResourceManifest>();
 ```
 
 ## Verification
 
-1. Build the project
-2. Enable the "Liquid Helper" feature in the OC admin
-3. Navigate to any admin page
-4. Confirm: a "Liquid" button appears in the admin toolbar
-5. Click it — an empty Bootstrap modal should open
+1. Build the solution
+2. Run the sample site, complete OC setup
+3. Enable the "Liquid Helper" feature in admin Features
+4. Navigate to any admin page
+5. Confirm: a "Liquid" button appears in the admin toolbar
+6. Click it — an empty Bootstrap modal should open
 
 ## Notes
 

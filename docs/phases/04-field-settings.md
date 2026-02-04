@@ -6,7 +6,7 @@ Add a "Include in Liquid Helper" checkbox to each content field's settings page 
 ## Checklist
 - [ ] Create `Models/LiquidHelperFieldSettings.cs`
 - [ ] Create `ViewModels/LiquidHelperFieldSettingsViewModel.cs`
-- [ ] Create `Drivers/LiquidHelperFieldSettingsDriver.cs`
+- [ ] Create `DisplayDrivers/LiquidHelperFieldSettingsDisplayDriver.cs`
 - [ ] Create `Views/LiquidHelperFieldSettings_Edit.cshtml`
 - [ ] Register driver in `Startup.cs`
 - [ ] Checkbox appears in field settings when editing a content type
@@ -24,10 +24,12 @@ This follows the exact same pattern as:
 
 ## Files to Create
 
+All files in `src/Buzz.OrchardCore.LiquidHelper/`.
+
 ### 1. `Models/LiquidHelperFieldSettings.cs`
 
 ```csharp
-namespace BuzzInteractive.LiquidHelper.Models;
+namespace Buzz.OrchardCore.LiquidHelper.Models;
 
 /// <summary>
 /// Stored as part of the content type definition on each field.
@@ -46,7 +48,7 @@ public sealed class LiquidHelperFieldSettings
 ### 2. `ViewModels/LiquidHelperFieldSettingsViewModel.cs`
 
 ```csharp
-namespace BuzzInteractive.LiquidHelper.ViewModels;
+namespace Buzz.OrchardCore.LiquidHelper.ViewModels;
 
 public class LiquidHelperFieldSettingsViewModel
 {
@@ -54,19 +56,19 @@ public class LiquidHelperFieldSettingsViewModel
 }
 ```
 
-### 3. `Drivers/LiquidHelperFieldSettingsDriver.cs`
+### 3. `DisplayDrivers/LiquidHelperFieldSettingsDisplayDriver.cs`
 
 ```csharp
-using BuzzInteractive.LiquidHelper.Models;
-using BuzzInteractive.LiquidHelper.ViewModels;
+using Buzz.OrchardCore.LiquidHelper.Models;
+using Buzz.OrchardCore.LiquidHelper.ViewModels;
 using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.ContentTypes.Editors;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 
-namespace BuzzInteractive.LiquidHelper.Drivers;
+namespace Buzz.OrchardCore.LiquidHelper.DisplayDrivers;
 
-public sealed class LiquidHelperFieldSettingsDriver
+public sealed class LiquidHelperFieldSettingsDisplayDriver
     : ContentPartFieldDefinitionDisplayDriver
 {
     public override IDisplayResult Edit(
@@ -110,7 +112,7 @@ public sealed class LiquidHelperFieldSettingsDriver
 ### 4. `Views/LiquidHelperFieldSettings_Edit.cshtml`
 
 ```html
-@model BuzzInteractive.LiquidHelper.ViewModels.LiquidHelperFieldSettingsViewModel
+@model Buzz.OrchardCore.LiquidHelper.ViewModels.LiquidHelperFieldSettingsViewModel
 
 <div class="mb-3">
     <div class="form-check">
@@ -129,16 +131,16 @@ public sealed class LiquidHelperFieldSettingsDriver
 ### 5. Startup.cs Addition
 
 ```csharp
-using BuzzInteractive.LiquidHelper.Drivers;
+using Buzz.OrchardCore.LiquidHelper.DisplayDrivers;
 using OrchardCore.ContentTypes.Editors;
 
 // In ConfigureServices:
-services.AddContentPartFieldDefinitionDisplayDriver<LiquidHelperFieldSettingsDriver>();
+services.AddContentPartFieldDefinitionDisplayDriver<LiquidHelperFieldSettingsDisplayDriver>();
 ```
 
 ## How Settings Are Stored
 
-The `LiquidHelperFieldSettings` object is serialized into the content type definition JSON. When you call `context.Builder.WithSettings(...)`, OC stores it in the field definition's `Settings` property:
+The `LiquidHelperFieldSettings` object is serialized into the content type definition JSON:
 
 ```json
 {
@@ -167,12 +169,13 @@ field.GetSettings<LiquidHelperFieldSettings>().IncludeInHelper
 
 ## Verification
 
-1. Build and enable the module
-2. Go to Content → Content Definition → edit any content type
-3. Click "Edit" on any field
-4. Confirm: "Include in Liquid Helper" checkbox appears
-5. Check the box, save, re-open — checkbox should remain checked
-6. Uncheck, save, re-open — checkbox should be unchecked
+1. Build and run the sample site
+2. Enable the Liquid Helper feature
+3. Go to Content > Content Definition > edit any content type
+4. Click "Edit" on any field
+5. Confirm: "Include in Liquid Helper" checkbox appears
+6. Check the box, save, re-open — checkbox should remain checked
+7. Uncheck, save, re-open — checkbox should be unchecked
 
 ## Dependencies on Other Phases
 - **Blocks**: Phase 5 (Dictionary Service reads these settings)

@@ -32,7 +32,7 @@ _manifest
 
 _manifest
     .DefineScript("liquid-helper")
-    .SetUrl("~/BuzzInteractive.LiquidHelper/Scripts/liquid-helper.js")
+    .SetUrl("~/Buzz.OrchardCore.LiquidHelper/Scripts/liquid-helper.js")
     .SetDependencies("vuejs")
     .SetVersion("1.0.0");
 ```
@@ -44,7 +44,7 @@ Add `data-dictionary-url` to the app mount point:
 ```html
 <div id="liquid-helper-app"
      data-dictionary-url="@Url.Action("Dictionary", "LiquidHelperAdmin",
-         new { area = "BuzzInteractive.LiquidHelper" })">
+         new { area = "Buzz.OrchardCore.LiquidHelper" })">
 </div>
 ```
 

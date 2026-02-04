@@ -17,12 +17,12 @@ Create an admin-only controller that serves the dictionary data as JSON. The Vue
 ### 1. `Controllers/LiquidHelperAdminController.cs`
 
 ```csharp
-using BuzzInteractive.LiquidHelper.Services;
+using Buzz.OrchardCore.LiquidHelper.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using OrchardCore.Admin;
 
-namespace BuzzInteractive.LiquidHelper.Controllers;
+namespace Buzz.OrchardCore.LiquidHelper.Controllers;
 
 [Admin("LiquidHelper/{action}", "LiquidHelper.{action}")]
 public sealed class LiquidHelperAdminController : Controller
@@ -150,7 +150,7 @@ Or pass the URL from Razor into the JS via a data attribute on the modal:
 <!-- In LiquidHelperNavbar.cshtml -->
 <div id="liquid-helper-app"
      data-dictionary-url="@Url.Action("Dictionary", "LiquidHelperAdmin",
-         new { area = "BuzzInteractive.LiquidHelper" })">
+         new { area = "Buzz.OrchardCore.LiquidHelper" })">
 </div>
 ```
 

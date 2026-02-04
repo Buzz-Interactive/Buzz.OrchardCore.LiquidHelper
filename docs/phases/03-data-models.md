@@ -15,31 +15,25 @@ Create the C# model classes that represent Liquid filters, tags, and content typ
 
 ## Files to Create
 
-### 1. `Models/LiquidFilterInfo.cs`
+All files in `src/Buzz.OrchardCore.LiquidHelper/Models/`.
+
+### 1. `LiquidFilterInfo.cs`
 
 ```csharp
-namespace BuzzInteractive.LiquidHelper.Models;
+namespace Buzz.OrchardCore.LiquidHelper.Models;
 
 public sealed class LiquidFilterInfo
 {
-    /// <summary>
-    /// Filter name, e.g. "slugify", "date", "json".
-    /// </summary>
+    /// <summary>Filter name, e.g. "slugify", "date", "json".</summary>
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>
-    /// Short description of what the filter does.
-    /// </summary>
+    /// <summary>Short description of what the filter does.</summary>
     public string Description { get; set; } = string.Empty;
 
-    /// <summary>
-    /// Usage syntax, e.g. "{{ value | slugify }}".
-    /// </summary>
+    /// <summary>Usage syntax, e.g. "{{ value | slugify }}".</summary>
     public string Syntax { get; set; } = string.Empty;
 
-    /// <summary>
-    /// Example with sample values.
-    /// </summary>
+    /// <summary>Example with sample values.</summary>
     public string Example { get; set; } = string.Empty;
 
     /// <summary>
@@ -56,31 +50,23 @@ public sealed class LiquidFilterInfo
 }
 ```
 
-### 2. `Models/LiquidTagInfo.cs`
+### 2. `LiquidTagInfo.cs`
 
 ```csharp
-namespace BuzzInteractive.LiquidHelper.Models;
+namespace Buzz.OrchardCore.LiquidHelper.Models;
 
 public sealed class LiquidTagInfo
 {
-    /// <summary>
-    /// Tag name, e.g. "for", "if", "assign", "cache", "shape".
-    /// </summary>
+    /// <summary>Tag name, e.g. "for", "if", "assign", "cache", "shape".</summary>
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>
-    /// Short description.
-    /// </summary>
+    /// <summary>Short description.</summary>
     public string Description { get; set; } = string.Empty;
 
-    /// <summary>
-    /// Usage syntax with block structure if applicable.
-    /// </summary>
+    /// <summary>Usage syntax with block structure if applicable.</summary>
     public string Syntax { get; set; } = string.Empty;
 
-    /// <summary>
-    /// Example with sample values.
-    /// </summary>
+    /// <summary>Example with sample values.</summary>
     public string Example { get; set; } = string.Empty;
 
     /// <summary>
@@ -89,100 +75,77 @@ public sealed class LiquidTagInfo
     /// </summary>
     public string Category { get; set; } = string.Empty;
 
-    /// <summary>
-    /// Source module.
-    /// </summary>
+    /// <summary>Source module.</summary>
     public string Source { get; set; } = string.Empty;
 
-    /// <summary>
-    /// Whether this is a block tag (has an end tag).
-    /// </summary>
+    /// <summary>Whether this is a block tag (has an end tag).</summary>
     public bool IsBlock { get; set; }
 }
 ```
 
-### 3. `Models/ContentTypeFieldPath.cs`
+### 3. `ContentTypeFieldPath.cs`
 
 ```csharp
-namespace BuzzInteractive.LiquidHelper.Models;
+namespace Buzz.OrchardCore.LiquidHelper.Models;
 
 public sealed class ContentTypeFieldPath
 {
-    /// <summary>
-    /// Content type technical name, e.g. "BlogPost".
-    /// </summary>
+    /// <summary>Content type technical name, e.g. "BlogPost".</summary>
     public string ContentType { get; set; } = string.Empty;
 
-    /// <summary>
-    /// Content type display name, e.g. "Blog Post".
-    /// </summary>
+    /// <summary>Content type display name, e.g. "Blog Post".</summary>
     public string ContentTypeDisplayName { get; set; } = string.Empty;
 
-    /// <summary>
-    /// Part technical name, e.g. "BlogPost" (named part) or "TitlePart".
-    /// </summary>
+    /// <summary>Part technical name, e.g. "BlogPost" (named part) or "TitlePart".</summary>
     public string PartName { get; set; } = string.Empty;
 
-    /// <summary>
-    /// Part display name.
-    /// </summary>
+    /// <summary>Part display name.</summary>
     public string PartDisplayName { get; set; } = string.Empty;
 
-    /// <summary>
-    /// Field technical name, e.g. "Subtitle".
-    /// </summary>
+    /// <summary>Field technical name, e.g. "Subtitle".</summary>
     public string FieldName { get; set; } = string.Empty;
 
-    /// <summary>
-    /// Field display name.
-    /// </summary>
+    /// <summary>Field display name.</summary>
     public string FieldDisplayName { get; set; } = string.Empty;
 
-    /// <summary>
-    /// Field type, e.g. "TextField", "HtmlField", "NumericField".
-    /// </summary>
+    /// <summary>Field type, e.g. "TextField", "HtmlField", "NumericField".</summary>
     public string FieldType { get; set; } = string.Empty;
 
-    /// <summary>
-    /// The property to access on the field, e.g. "Text", "Html", "Value".
-    /// </summary>
+    /// <summary>The property to access on the field, e.g. "Text", "Html", "Value".</summary>
     public string PropertyName { get; set; } = string.Empty;
 
     /// <summary>
-    /// Full Liquid expression path for Template context.
+    /// Full Liquid path for Template context.
     /// e.g. "Model.ContentItem.Content.BlogPost.Subtitle.Text"
     /// </summary>
     public string TemplatePath { get; set; } = string.Empty;
 
     /// <summary>
-    /// Full Liquid expression path for Workflow context.
+    /// Full Liquid path for Workflow context.
     /// e.g. "ContentItem.Content.BlogPost.Subtitle.Text"
     /// </summary>
     public string WorkflowPath { get; set; } = string.Empty;
 }
 ```
 
-### 4. `Models/LiquidHelperApiResponse.cs`
+### 4. `LiquidHelperApiResponse.cs`
 
 ```csharp
 using System.Collections.Generic;
 
-namespace BuzzInteractive.LiquidHelper.Models;
+namespace Buzz.OrchardCore.LiquidHelper.Models;
 
 public sealed class LiquidHelperApiResponse
 {
-    public IReadOnlyList<LiquidFilterInfo> Filters { get; set; }
-        = [];
+    public IReadOnlyList<LiquidFilterInfo> Filters { get; set; } = [];
 
-    public IReadOnlyList<LiquidTagInfo> Tags { get; set; }
-        = [];
+    public IReadOnlyList<LiquidTagInfo> Tags { get; set; } = [];
 
-    public IReadOnlyList<ContentTypeFieldPath> ContentFields { get; set; }
-        = [];
+    public IReadOnlyList<ContentTypeFieldPath> ContentFields { get; set; } = [];
 }
 ```
 
-## Field Type → Property Mapping
+## Field Type to Property Mapping
 
 The dictionary service (Phase 5) needs to know which property to use for each field type. This mapping is used when building `ContentTypeFieldPath.PropertyName`:
 
@@ -208,10 +171,10 @@ This mapping will be hardcoded in the dictionary service as a static dictionary.
 ## Verification
 
 ```bash
-dotnet build
+dotnet build Buzz.OrchardCore.LiquidHelper.sln
 ```
 
-No runtime verification needed — these are just data classes.
+No runtime verification needed — these are data classes.
 
 ## Dependencies on Other Phases
-- **Blocks**: Phase 5 (Dictionary Service), Phase 6 (API)
+- **Blocks**: Phase 5 (Dictionary Service), Phase 6 (API), Phase 12 (Tests)
