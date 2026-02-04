@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__orchardcore__search_code",
+      "mcp__orchardcore__search_docs",
+      "mcp__orchardcore__search_all",
+      "Bash(find:*)",
+      "mcp__orchardcore__get_module_info",
+      "mcp__orchardcore__list_modules"
+    ]
+  }
+}
