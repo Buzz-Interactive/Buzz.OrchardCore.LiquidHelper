@@ -1,0 +1,1 @@
+Read docs/README.md for the progress tracker, then read the phase doc for the first unchecked phase. Read the current Startup.cs and any files the phase doc says to modify before creating new file.  After completing the phase, check off the boxes in docs/README.md.

@@ -32,9 +32,9 @@ The `samples/` folder contains a host web app for local development/testing. The
 - [x] `LiquidHelperApiResponse` wrapper model
 
 ### Phase 4: Field Settings (Per-Field Opt-In)
-- [ ] `LiquidHelperFieldSettings` model (`bool IncludeInHelper`)
-- [ ] `LiquidHelperFieldSettingsDisplayDriver` (ContentPartFieldDefinitionDisplayDriver)
-- [ ] `LiquidHelperFieldSettings_Edit.cshtml` Razor view
+- [x] `LiquidHelperFieldSettings` model (`bool IncludeInHelper`)
+- [x] `LiquidHelperFieldSettingsDisplayDriver` (ContentPartFieldDefinitionDisplayDriver)
+- [x] `LiquidHelperFieldSettings_Edit.cshtml` Razor view
 - [ ] Checkbox appears in content type editor field settings
 
 ### Phase 5: Dictionary Service

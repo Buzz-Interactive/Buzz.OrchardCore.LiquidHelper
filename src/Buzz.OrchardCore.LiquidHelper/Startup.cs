@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin.Models;
 using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.ContentTypes.Editors;
 using OrchardCore.Modules;
 using OrchardCore.ResourceManagement;
 
@@ -17,6 +18,8 @@ public sealed class Startup : StartupBase
         services.AddTransient<IConfigureOptions<ResourceManagementOptions>, ResourceManagementOptionsConfiguration>();
 
         // Phase 4: Field settings display driver
+        services.AddScoped<IContentPartFieldDefinitionDisplayDriver, LiquidHelperFieldSettingsDisplayDriver>();
+
         // Phase 5: Dictionary service
     }
 }

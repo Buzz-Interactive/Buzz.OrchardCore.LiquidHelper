@@ -1,0 +1,14 @@
+@model Buzz.OrchardCore.LiquidHelper.ViewModels.LiquidHelperFieldSettingsViewModel
+
+<div class="mb-3">
+    <div class="form-check">
+        <input asp-for="IncludeInHelper" class="form-check-input" type="checkbox" />
+        <label asp-for="IncludeInHelper" class="form-check-label">
+            Include in Liquid Helper
+        </label>
+        <span class="hint">
+            When checked, this field will appear in the Liquid Helper reference
+            modal with its access path.
+        </span>
+    </div>
+</div>
