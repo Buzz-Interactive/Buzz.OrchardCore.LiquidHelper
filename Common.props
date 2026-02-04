@@ -1,0 +1,13 @@
+<Project>
+    <PropertyGroup>
+        <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+        <WarningsNotAsErrors>612,618</WarningsNotAsErrors>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <NoWarn>$(NoWarn);CS1591</NoWarn>
+    </PropertyGroup>
+
+    <PropertyGroup>
+        <AspNetCorePackagesVersion>8.0</AspNetCorePackagesVersion>
+        <OrchardCoreVersion>2.2.1</OrchardCoreVersion>
+    </PropertyGroup>
+</Project>

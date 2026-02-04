@@ -1,0 +1,23 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Sample Web",
+            "type": "coreclr",
+            "request": "launch",
+            "preLaunchTask": "build",
+            "program": "${workspaceFolder}/samples/Buzz.OrchardCore.LiquidHelper.Sample.Web/bin/Debug/net8.0/Buzz.OrchardCore.LiquidHelper.Sample.Web.dll",
+            "args": [],
+            "cwd": "${workspaceFolder}/samples/Buzz.OrchardCore.LiquidHelper.Sample.Web",
+            "stopAtEntry": false,
+            "serverReadyAction": {
+                "action": "openExternally",
+                "pattern": "\\bNow listening on:\\s+(https?://\\S+)"
+            },
+            "env": {
+                "ASPNETCORE_ENVIRONMENT": "Development",
+                "ASPNETCORE_URLS": "http://localhost:5050"
+            }
+        }
+    ]
+}

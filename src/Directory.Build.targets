@@ -1,0 +1,13 @@
+<Project>
+    <ItemGroup>
+        <PackageReference Update="OrchardCore.Admin" Version="$(OrchardCoreVersion)" />
+        <PackageReference Update="OrchardCore.Admin.Abstractions" Version="$(OrchardCoreVersion)" />
+        <PackageReference Update="OrchardCore.ContentManagement" Version="$(OrchardCoreVersion)" />
+        <PackageReference Update="OrchardCore.ContentManagement.Display" Version="$(OrchardCoreVersion)" />
+        <PackageReference Update="OrchardCore.ContentTypes.Abstractions" Version="$(OrchardCoreVersion)" />
+        <PackageReference Update="OrchardCore.DisplayManagement" Version="$(OrchardCoreVersion)" />
+        <PackageReference Update="OrchardCore.Module.Targets" Version="$(OrchardCoreVersion)" />
+        <PackageReference Update="OrchardCore.Navigation.Core" Version="$(OrchardCoreVersion)" />
+        <PackageReference Update="OrchardCore.ResourceManagement" Version="$(OrchardCoreVersion)" />
+    </ItemGroup>
+</Project>

@@ -11,14 +11,14 @@ The `samples/` folder contains a host web app for local development/testing. The
 ## Progress Tracker
 
 ### Phase 1: Scaffolding
-- [ ] Solution structure: `src/`, `samples/`, `tests/`
-- [ ] `Common.props`, `NuGet.config`, `Directory.Build.props/targets`
-- [ ] `.sln` file with solution folders
-- [ ] `src/Buzz.OrchardCore.LiquidHelper/Buzz.OrchardCore.LiquidHelper.csproj`
-- [ ] `Manifest.cs` with module/feature metadata
-- [ ] `Startup.cs` with DI registrations
-- [ ] `samples/Buzz.OrchardCore.LiquidHelper.Sample.Web/` host project
-- [ ] Project compiles and sample site boots
+- [x] Solution structure: `src/`, `samples/`, `tests/`
+- [x] `Common.props`, `NuGet.config`, `Directory.Build.props/targets`
+- [x] `.sln` file with solution folders
+- [x] `src/Buzz.OrchardCore.LiquidHelper/Buzz.OrchardCore.LiquidHelper.csproj`
+- [x] `Manifest.cs` with module/feature metadata
+- [x] `Startup.cs` with DI registrations
+- [x] `samples/Buzz.OrchardCore.LiquidHelper.Sample.Web/` host project
+- [x] Project compiles and sample site boots
 
 ### Phase 2: Navbar Button
 - [ ] `LiquidHelperNavbarDisplayDriver` (DisplayDriver<Navbar>)
