@@ -27,9 +27,9 @@ The `samples/` folder contains a host web app for local development/testing. The
 - [ ] Button visible in admin toolbar
 
 ### Phase 3: Data Models
-- [ ] `LiquidFilterInfo` / `LiquidTagInfo` C# models
-- [ ] `ContentTypeFieldPath` model for content type paths
-- [ ] `LiquidHelperApiResponse` wrapper model
+- [x] `LiquidFilterInfo` / `LiquidTagInfo` C# models
+- [x] `ContentTypeFieldPath` model for content type paths
+- [x] `LiquidHelperApiResponse` wrapper model
 
 ### Phase 4: Field Settings (Per-Field Opt-In)
 - [ ] `LiquidHelperFieldSettings` model (`bool IncludeInHelper`)
