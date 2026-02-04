@@ -51,11 +51,11 @@ The `samples/` folder contains a host web app for local development/testing. The
 - [x] Anti-forgery token handling
 
 ### Phase 7: Vue.js Modal Application
-- [ ] Vue 3 app scaffold (CDN, no build step)
-- [ ] Search/filter UI
-- [ ] Category tabs (Filters, Tags, Content Fields)
-- [ ] Copy-to-clipboard for expressions
-- [ ] Bootstrap 5 modal integration
+- [x] Vue 3 app scaffold (CDN, no build step)
+- [x] Search/filter UI
+- [x] Category tabs (Filters, Tags, Content Fields)
+- [x] Copy-to-clipboard for expressions
+- [x] Bootstrap 5 modal integration
 
 ### Phase 8: Focus Tracking
 - [ ] Track last-focused editor element before modal opens

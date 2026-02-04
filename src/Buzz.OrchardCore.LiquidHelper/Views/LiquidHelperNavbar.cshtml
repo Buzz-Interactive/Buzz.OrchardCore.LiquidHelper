@@ -29,9 +29,8 @@
                 <button type="button" class="btn-close"
                         data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body" id="liquid-helper-app">
-                <!-- Vue app mounts here in Phase 7 -->
-                <p class="text-muted">Loading...</p>
+            <div class="modal-body" id="liquid-helper-app"
+                 data-dictionary-url="@Url.Action("Dictionary", "LiquidHelperAdmin", new { area = "Buzz.OrchardCore.LiquidHelper" })">
             </div>
         </div>
     </div>

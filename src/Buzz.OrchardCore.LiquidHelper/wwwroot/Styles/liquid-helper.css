@@ -1,2 +1,7 @@
-/* Liquid Helper — styles placeholder */
-/* Full implementation in Phase 11 */
+/* Liquid Helper — admin modal styles */
+
+/* Fix z-index: modal is rendered inside the navbar which has a stacking context,
+   so the backdrop (z-index: 1050) covers the modal. Force the modal above it. */
+#liquidHelperModal {
+    z-index: 1060;
+}

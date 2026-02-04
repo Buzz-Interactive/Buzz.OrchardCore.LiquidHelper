@@ -1,16 +1,17 @@
 using System.Collections.Generic;
-using System.Reflection;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Buzz.OrchardCore.LiquidHelper.Models;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
+using OrchardCore.Modules;
 
 namespace Buzz.OrchardCore.LiquidHelper.Services;
 
 public sealed class LiquidHelperDictionaryService : ILiquidHelperDictionaryService
 {
     private readonly IContentDefinitionManager _contentDefinitionManager;
+    private readonly IApplicationContext _applicationContext;
 
     private static IReadOnlyList<LiquidFilterInfo> _cachedFilters;
     private static IReadOnlyList<LiquidTagInfo> _cachedTags;
@@ -35,9 +36,11 @@ public sealed class LiquidHelperDictionaryService : ILiquidHelperDictionaryServi
     };
 
     public LiquidHelperDictionaryService(
-        IContentDefinitionManager contentDefinitionManager)
+        IContentDefinitionManager contentDefinitionManager,
+        IApplicationContext applicationContext)
     {
         _contentDefinitionManager = contentDefinitionManager;
+        _applicationContext = applicationContext;
     }
 
     public async Task<LiquidHelperApiResponse> GetDictionaryAsync()
@@ -53,7 +56,7 @@ public sealed class LiquidHelperDictionaryService : ILiquidHelperDictionaryServi
         };
     }
 
-    private static (IReadOnlyList<LiquidFilterInfo>, IReadOnlyList<LiquidTagInfo>) LoadStaticManifest()
+    private (IReadOnlyList<LiquidFilterInfo>, IReadOnlyList<LiquidTagInfo>) LoadStaticManifest()
     {
         if (_cachedFilters is not null && _cachedTags is not null)
         {
@@ -67,10 +70,11 @@ public sealed class LiquidHelperDictionaryService : ILiquidHelperDictionaryServi
                 return (_cachedFilters, _cachedTags);
             }
 
-            var assembly = Assembly.GetExecutingAssembly();
-            using var stream = assembly.GetManifestResourceStream(
-                "Buzz.OrchardCore.LiquidHelper.wwwroot.liquid-manifest.json");
+            var module = _applicationContext.Application
+                .GetModule("Buzz.OrchardCore.LiquidHelper");
+            var fileInfo = module.GetFileInfo("wwwroot/liquid-manifest.json");
 
+            using var stream = fileInfo.CreateReadStream();
             var manifest = JsonSerializer.Deserialize<JsonManifest>(stream,
                 new JsonSerializerOptions
                 {

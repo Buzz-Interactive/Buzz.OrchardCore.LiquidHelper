@@ -27,9 +27,5 @@
     <PackageReference Include="OrchardCore.ResourceManagement" Version="$(OrchardCoreVersion)" />
   </ItemGroup>
 
-  <ItemGroup>
-    <EmbeddedResource Remove="wwwroot/liquid-manifest.json" />
-    <EmbeddedResource Include="wwwroot/liquid-manifest.json" />
-  </ItemGroup>
 
 </Project>

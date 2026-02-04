@@ -13,8 +13,15 @@ public sealed class ResourceManagementOptionsConfiguration
         _manifest = new ResourceManifest();
 
         _manifest
+            .DefineScript("vuejs")
+            .SetUrl("https://unpkg.com/vue@3/dist/vue.global.prod.js")
+            .SetCdn("https://unpkg.com/vue@3/dist/vue.global.prod.js")
+            .SetVersion("3.4.0");
+
+        _manifest
             .DefineScript("liquid-helper")
             .SetUrl("~/Buzz.OrchardCore.LiquidHelper/Scripts/liquid-helper.js")
+            .SetDependencies("vuejs")
             .SetVersion("1.0.0");
 
         _manifest
