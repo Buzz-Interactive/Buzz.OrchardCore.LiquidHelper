@@ -1,4 +1,5 @@
 using Buzz.OrchardCore.LiquidHelper.DisplayDrivers;
+using Buzz.OrchardCore.LiquidHelper.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin.Models;
@@ -21,5 +22,6 @@ public sealed class Startup : StartupBase
         services.AddScoped<IContentPartFieldDefinitionDisplayDriver, LiquidHelperFieldSettingsDisplayDriver>();
 
         // Phase 5: Dictionary service
+        services.AddScoped<ILiquidHelperDictionaryService, LiquidHelperDictionaryService>();
     }
 }

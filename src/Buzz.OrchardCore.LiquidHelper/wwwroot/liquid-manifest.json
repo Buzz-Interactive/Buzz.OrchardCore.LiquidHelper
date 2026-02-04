@@ -1,0 +1,883 @@
+{
+  "filters": [
+    {
+      "name": "append",
+      "description": "Appends a string to the end of another.",
+      "syntax": "{{ value | append: \"suffix\" }}",
+      "example": "{{ \"Hello\" | append: \" World\" }} → Hello World",
+      "category": "String",
+      "source": "Fluid"
+    },
+    {
+      "name": "capitalize",
+      "description": "Capitalizes the first word.",
+      "syntax": "{{ value | capitalize }}",
+      "example": "{{ \"hello world\" | capitalize }} → Hello world",
+      "category": "String",
+      "source": "Fluid"
+    },
+    {
+      "name": "downcase",
+      "description": "Converts to lowercase.",
+      "syntax": "{{ value | downcase }}",
+      "example": "{{ \"Hello\" | downcase }} → hello",
+      "category": "String",
+      "source": "Fluid"
+    },
+    {
+      "name": "upcase",
+      "description": "Converts to uppercase.",
+      "syntax": "{{ value | upcase }}",
+      "example": "{{ \"hello\" | upcase }} → HELLO",
+      "category": "String",
+      "source": "Fluid"
+    },
+    {
+      "name": "escape",
+      "description": "HTML-escapes a string.",
+      "syntax": "{{ value | escape }}",
+      "example": "{{ \"<p>Hello</p>\" | escape }} → &lt;p&gt;Hello&lt;/p&gt;",
+      "category": "String",
+      "source": "Fluid"
+    },
+    {
+      "name": "escape_once",
+      "description": "Escapes without double-escaping.",
+      "syntax": "{{ value | escape_once }}",
+      "example": "{{ \"&lt;p&gt;\" | escape_once }} → &lt;p&gt;",
+      "category": "String",
+      "source": "Fluid"
+    },
+    {
+      "name": "lstrip",
+      "description": "Strips leading whitespace.",
+      "syntax": "{{ value | lstrip }}",
+      "example": "{{ \"  hello\" | lstrip }} → hello",
+      "category": "String",
+      "source": "Fluid"
+    },
+    {
+      "name": "rstrip",
+      "description": "Strips trailing whitespace.",
+      "syntax": "{{ value | rstrip }}",
+      "example": "{{ \"hello  \" | rstrip }} → hello",
+      "category": "String",
+      "source": "Fluid"
+    },
+    {
+      "name": "strip",
+      "description": "Strips leading and trailing whitespace.",
+      "syntax": "{{ value | strip }}",
+      "example": "{{ \"  hello  \" | strip }} → hello",
+      "category": "String",
+      "source": "Fluid"
+    },
+    {
+      "name": "strip_html",
+      "description": "Removes all HTML tags.",
+      "syntax": "{{ value | strip_html }}",
+      "example": "{{ \"<p>Hello</p>\" | strip_html }} → Hello",
+      "category": "String",
+      "source": "Fluid"
+    },
+    {
+      "name": "strip_newlines",
+      "description": "Removes all newlines.",
+      "syntax": "{{ value | strip_newlines }}",
+      "example": "{{ \"Hello\\nWorld\" | strip_newlines }} → HelloWorld",
+      "category": "String",
+      "source": "Fluid"
+    },
+    {
+      "name": "newline_to_br",
+      "description": "Replaces newlines with <br> tags.",
+      "syntax": "{{ value | newline_to_br }}",
+      "example": "{{ \"Hello\\nWorld\" | newline_to_br }} → Hello<br>World",
+      "category": "String",
+      "source": "Fluid"
+    },
+    {
+      "name": "prepend",
+      "description": "Prepends a string.",
+      "syntax": "{{ value | prepend: \"prefix\" }}",
+      "example": "{{ \"World\" | prepend: \"Hello \" }} → Hello World",
+      "category": "String",
+      "source": "Fluid"
+    },
+    {
+      "name": "remove",
+      "description": "Removes all occurrences of a substring.",
+      "syntax": "{{ value | remove: \"target\" }}",
+      "example": "{{ \"Hello World\" | remove: \"World\" }} → Hello ",
+      "category": "String",
+      "source": "Fluid"
+    },
+    {
+      "name": "remove_first",
+      "description": "Removes the first occurrence of a substring.",
+      "syntax": "{{ value | remove_first: \"target\" }}",
+      "example": "{{ \"Hello Hello\" | remove_first: \"Hello\" }} →  Hello",
+      "category": "String",
+      "source": "Fluid"
+    },
+    {
+      "name": "replace",
+      "description": "Replaces all occurrences of a substring.",
+      "syntax": "{{ value | replace: \"old\", \"new\" }}",
+      "example": "{{ \"Hello World\" | replace: \"World\", \"Earth\" }} → Hello Earth",
+      "category": "String",
+      "source": "Fluid"
+    },
+    {
+      "name": "replace_first",
+      "description": "Replaces the first occurrence of a substring.",
+      "syntax": "{{ value | replace_first: \"old\", \"new\" }}",
+      "example": "{{ \"Hello Hello\" | replace_first: \"Hello\", \"Hi\" }} → Hi Hello",
+      "category": "String",
+      "source": "Fluid"
+    },
+    {
+      "name": "reverse",
+      "description": "Reverses a string or array.",
+      "syntax": "{{ value | reverse }}",
+      "example": "{{ \"hello\" | split: \"\" | reverse | join: \"\" }} → olleh",
+      "category": "String",
+      "source": "Fluid"
+    },
+    {
+      "name": "size",
+      "description": "Returns the length of a string or array.",
+      "syntax": "{{ value | size }}",
+      "example": "{{ \"hello\" | size }} → 5",
+      "category": "String",
+      "source": "Fluid"
+    },
+    {
+      "name": "slice",
+      "description": "Returns a substring.",
+      "syntax": "{{ value | slice: 0, 5 }}",
+      "example": "{{ \"Hello World\" | slice: 0, 5 }} → Hello",
+      "category": "String",
+      "source": "Fluid"
+    },
+    {
+      "name": "split",
+      "description": "Splits a string into an array.",
+      "syntax": "{{ value | split: \",\" }}",
+      "example": "{{ \"a,b,c\" | split: \",\" | join: \" \" }} → a b c",
+      "category": "String",
+      "source": "Fluid"
+    },
+    {
+      "name": "truncate",
+      "description": "Truncates to N characters with ellipsis.",
+      "syntax": "{{ value | truncate: 50 }}",
+      "example": "{{ \"Hello World\" | truncate: 5 }} → He...",
+      "category": "String",
+      "source": "Fluid"
+    },
+    {
+      "name": "truncatewords",
+      "description": "Truncates to N words.",
+      "syntax": "{{ value | truncatewords: 10 }}",
+      "example": "{{ \"The quick brown fox\" | truncatewords: 2 }} → The quick...",
+      "category": "String",
+      "source": "Fluid"
+    },
+    {
+      "name": "url_encode",
+      "description": "URL-encodes a string.",
+      "syntax": "{{ value | url_encode }}",
+      "example": "{{ \"Hello World\" | url_encode }} → Hello+World",
+      "category": "String",
+      "source": "Fluid"
+    },
+    {
+      "name": "url_decode",
+      "description": "URL-decodes a string.",
+      "syntax": "{{ value | url_decode }}",
+      "example": "{{ \"Hello+World\" | url_decode }} → Hello World",
+      "category": "String",
+      "source": "Fluid"
+    },
+    {
+      "name": "abs",
+      "description": "Returns the absolute value.",
+      "syntax": "{{ value | abs }}",
+      "example": "{{ -5 | abs }} → 5",
+      "category": "Math",
+      "source": "Fluid"
+    },
+    {
+      "name": "at_least",
+      "description": "Returns at least the specified value.",
+      "syntax": "{{ value | at_least: 5 }}",
+      "example": "{{ 3 | at_least: 5 }} → 5",
+      "category": "Math",
+      "source": "Fluid"
+    },
+    {
+      "name": "at_most",
+      "description": "Returns at most the specified value.",
+      "syntax": "{{ value | at_most: 100 }}",
+      "example": "{{ 150 | at_most: 100 }} → 100",
+      "category": "Math",
+      "source": "Fluid"
+    },
+    {
+      "name": "ceil",
+      "description": "Rounds up to the nearest integer.",
+      "syntax": "{{ value | ceil }}",
+      "example": "{{ 1.2 | ceil }} → 2",
+      "category": "Math",
+      "source": "Fluid"
+    },
+    {
+      "name": "divided_by",
+      "description": "Divides by the specified value.",
+      "syntax": "{{ value | divided_by: 2 }}",
+      "example": "{{ 10 | divided_by: 3 }} → 3",
+      "category": "Math",
+      "source": "Fluid"
+    },
+    {
+      "name": "floor",
+      "description": "Rounds down to the nearest integer.",
+      "syntax": "{{ value | floor }}",
+      "example": "{{ 1.8 | floor }} → 1",
+      "category": "Math",
+      "source": "Fluid"
+    },
+    {
+      "name": "minus",
+      "description": "Subtracts the specified value.",
+      "syntax": "{{ value | minus: 1 }}",
+      "example": "{{ 10 | minus: 3 }} → 7",
+      "category": "Math",
+      "source": "Fluid"
+    },
+    {
+      "name": "modulo",
+      "description": "Returns the remainder of division.",
+      "syntax": "{{ value | modulo: 3 }}",
+      "example": "{{ 10 | modulo: 3 }} → 1",
+      "category": "Math",
+      "source": "Fluid"
+    },
+    {
+      "name": "plus",
+      "description": "Adds the specified value.",
+      "syntax": "{{ value | plus: 1 }}",
+      "example": "{{ 5 | plus: 3 }} → 8",
+      "category": "Math",
+      "source": "Fluid"
+    },
+    {
+      "name": "round",
+      "description": "Rounds to the specified number of decimal places.",
+      "syntax": "{{ value | round: 2 }}",
+      "example": "{{ 3.14159 | round: 2 }} → 3.14",
+      "category": "Math",
+      "source": "Fluid"
+    },
+    {
+      "name": "times",
+      "description": "Multiplies by the specified value.",
+      "syntax": "{{ value | times: 2 }}",
+      "example": "{{ 5 | times: 3 }} → 15",
+      "category": "Math",
+      "source": "Fluid"
+    },
+    {
+      "name": "compact",
+      "description": "Removes nil values from an array.",
+      "syntax": "{{ array | compact }}",
+      "example": "{{ array | compact | join: \", \" }}",
+      "category": "Array",
+      "source": "Fluid"
+    },
+    {
+      "name": "concat",
+      "description": "Concatenates two arrays.",
+      "syntax": "{{ array | concat: other_array }}",
+      "example": "{{ array | concat: other | join: \", \" }}",
+      "category": "Array",
+      "source": "Fluid"
+    },
+    {
+      "name": "first",
+      "description": "Returns the first element of an array.",
+      "syntax": "{{ array | first }}",
+      "example": "{{ \"a,b,c\" | split: \",\" | first }} → a",
+      "category": "Array",
+      "source": "Fluid"
+    },
+    {
+      "name": "join",
+      "description": "Joins array elements into a string.",
+      "syntax": "{{ array | join: \", \" }}",
+      "example": "{{ \"a,b,c\" | split: \",\" | join: \" - \" }} → a - b - c",
+      "category": "Array",
+      "source": "Fluid"
+    },
+    {
+      "name": "last",
+      "description": "Returns the last element of an array.",
+      "syntax": "{{ array | last }}",
+      "example": "{{ \"a,b,c\" | split: \",\" | last }} → c",
+      "category": "Array",
+      "source": "Fluid"
+    },
+    {
+      "name": "map",
+      "description": "Extracts a property from each item in an array.",
+      "syntax": "{{ array | map: \"property\" }}",
+      "example": "{{ Model.ContentItem.Content.BagPart.ContentItems | map: \"DisplayText\" | join: \", \" }}",
+      "category": "Array",
+      "source": "Fluid"
+    },
+    {
+      "name": "sort",
+      "description": "Sorts an array.",
+      "syntax": "{{ array | sort }}",
+      "example": "{{ \"c,a,b\" | split: \",\" | sort | join: \",\" }} → a,b,c",
+      "category": "Array",
+      "source": "Fluid"
+    },
+    {
+      "name": "sort_natural",
+      "description": "Case-insensitive sort of an array.",
+      "syntax": "{{ array | sort_natural }}",
+      "example": "{{ \"C,a,B\" | split: \",\" | sort_natural | join: \",\" }} → a,B,C",
+      "category": "Array",
+      "source": "Fluid"
+    },
+    {
+      "name": "uniq",
+      "description": "Removes duplicate elements from an array.",
+      "syntax": "{{ array | uniq }}",
+      "example": "{{ \"a,b,a\" | split: \",\" | uniq | join: \",\" }} → a,b",
+      "category": "Array",
+      "source": "Fluid"
+    },
+    {
+      "name": "where",
+      "description": "Filters an array by a property value.",
+      "syntax": "{{ array | where: \"prop\", \"value\" }}",
+      "example": "{{ Model.ContentItem.Content.BagPart.ContentItems | where: \"ContentType\", \"Paragraph\" }}",
+      "category": "Array",
+      "source": "Fluid"
+    },
+    {
+      "name": "date",
+      "description": "Formats a date.",
+      "syntax": "{{ value | date: \"%Y-%m-%d\" }}",
+      "example": "{{ Model.ContentItem.CreatedUtc | date: \"%d %B %Y\" }} → 15 January 2025",
+      "category": "Date",
+      "source": "Fluid"
+    },
+    {
+      "name": "default",
+      "description": "Returns a fallback value if the input is falsy.",
+      "syntax": "{{ value | default: \"fallback\" }}",
+      "example": "{{ Model.ContentItem.Content.BlogPost.Subtitle.Text | default: \"No subtitle\" }}",
+      "category": "Type",
+      "source": "Fluid"
+    },
+    {
+      "name": "json",
+      "description": "Serializes a value to a JSON string.",
+      "syntax": "{{ value | json }}",
+      "example": "{{ Model.ContentItem | json }}",
+      "category": "Type",
+      "source": "Fluid"
+    },
+    {
+      "name": "display_text",
+      "description": "Returns the content item's display text.",
+      "syntax": "{{ ContentItem | display_text }}",
+      "example": "{{ Model.ContentItem | display_text }}",
+      "category": "Content",
+      "source": "OrchardCore.Contents"
+    },
+    {
+      "name": "content_item_id",
+      "description": "Returns the content item ID.",
+      "syntax": "{{ ContentItem | content_item_id }}",
+      "example": "{{ Model.ContentItem | content_item_id }}",
+      "category": "Content",
+      "source": "OrchardCore.Contents"
+    },
+    {
+      "name": "display_url",
+      "description": "Returns the display URL for a content item.",
+      "syntax": "{{ ContentItem | display_url }}",
+      "example": "{{ Model.ContentItem | display_url }}",
+      "category": "Content",
+      "source": "OrchardCore.Contents"
+    },
+    {
+      "name": "shape_render",
+      "description": "Renders a shape to HTML.",
+      "syntax": "{{ shape | shape_render }}",
+      "example": "{{ Model | shape_render }}",
+      "category": "Shape",
+      "source": "OrchardCore.DisplayManagement"
+    },
+    {
+      "name": "shape_build_display",
+      "description": "Builds a display shape for a content item.",
+      "syntax": "{{ ContentItem | shape_build_display: \"Detail\" }}",
+      "example": "{{ Model.ContentItem | shape_build_display: \"Summary\" | shape_render }}",
+      "category": "Shape",
+      "source": "OrchardCore.DisplayManagement"
+    },
+    {
+      "name": "shape_stringify",
+      "description": "Converts a shape to a string.",
+      "syntax": "{{ shape | shape_stringify }}",
+      "example": "{{ Model | shape_stringify }}",
+      "category": "Shape",
+      "source": "OrchardCore.DisplayManagement"
+    },
+    {
+      "name": "shape_properties",
+      "description": "Sets properties on a shape.",
+      "syntax": "{{ shape | shape_properties: key: \"value\" }}",
+      "example": "{{ Model | shape_properties: Classes: \"my-class\" }}",
+      "category": "Shape",
+      "source": "OrchardCore.DisplayManagement"
+    },
+    {
+      "name": "href",
+      "description": "Resolves a virtual path to an absolute URL.",
+      "syntax": "{{ \"~/path\" | href }}",
+      "example": "{{ \"~/blog\" | href }} → /blog",
+      "category": "Url",
+      "source": "OrchardCore.Liquid"
+    },
+    {
+      "name": "absolute_url",
+      "description": "Converts a path to an absolute URL.",
+      "syntax": "{{ path | absolute_url }}",
+      "example": "{{ \"/blog\" | absolute_url }} → https://example.com/blog",
+      "category": "Url",
+      "source": "OrchardCore.Liquid"
+    },
+    {
+      "name": "asset_url",
+      "description": "Returns the media asset URL.",
+      "syntax": "{{ \"image.jpg\" | asset_url }}",
+      "example": "{{ Model.ContentItem.Content.BlogPost.Image.Paths | first | asset_url }}",
+      "category": "Url",
+      "source": "OrchardCore.Liquid"
+    },
+    {
+      "name": "slugify",
+      "description": "Converts a string to a URL-safe slug.",
+      "syntax": "{{ value | slugify }}",
+      "example": "{{ \"Hello World\" | slugify }} → hello-world",
+      "category": "String",
+      "source": "OrchardCore.Liquid"
+    },
+    {
+      "name": "html_classify",
+      "description": "Converts a string to a CSS class-safe string.",
+      "syntax": "{{ value | html_classify }}",
+      "example": "{{ \"Blog Post\" | html_classify }} → blog-post",
+      "category": "String",
+      "source": "OrchardCore.Liquid"
+    },
+    {
+      "name": "markdownify",
+      "description": "Converts Markdown to HTML.",
+      "syntax": "{{ value | markdownify }}",
+      "example": "{{ \"**bold**\" | markdownify }} → <strong>bold</strong>",
+      "category": "String",
+      "source": "OrchardCore.Liquid"
+    },
+    {
+      "name": "raw",
+      "description": "Outputs a value without HTML encoding.",
+      "syntax": "{{ value | raw }}",
+      "example": "{{ Model.ContentItem.Content.BlogPost.Body.Html | raw }}",
+      "category": "String",
+      "source": "OrchardCore.Liquid"
+    },
+    {
+      "name": "sanitize_html",
+      "description": "Sanitizes HTML by removing dangerous tags.",
+      "syntax": "{{ value | sanitize_html }}",
+      "example": "{{ userInput | sanitize_html }}",
+      "category": "String",
+      "source": "OrchardCore.Liquid"
+    },
+    {
+      "name": "t",
+      "description": "Translates a string using PO localization.",
+      "syntax": "{{ \"Hello\" | t }}",
+      "example": "{{ \"Welcome back\" | t }}",
+      "category": "Localization",
+      "source": "OrchardCore.Localization"
+    },
+    {
+      "name": "culture_name",
+      "description": "Returns the current culture name.",
+      "syntax": "{{ Model | culture_name }}",
+      "example": "{{ Model | culture_name }} → en-US",
+      "category": "Localization",
+      "source": "OrchardCore.Localization"
+    },
+    {
+      "name": "culture_dir",
+      "description": "Returns text direction (ltr/rtl) for the current culture.",
+      "syntax": "{{ Model | culture_dir }}",
+      "example": "{{ Model | culture_dir }} → ltr",
+      "category": "Localization",
+      "source": "OrchardCore.Localization"
+    },
+    {
+      "name": "console_log",
+      "description": "Outputs a value to the browser console for debugging.",
+      "syntax": "{{ Model | console_log }}",
+      "example": "{{ Model.ContentItem | console_log }}",
+      "category": "Utility",
+      "source": "OrchardCore.Liquid"
+    },
+    {
+      "name": "local",
+      "description": "Converts a UTC date to local time.",
+      "syntax": "{{ value | local }}",
+      "example": "{{ Model.ContentItem.CreatedUtc | local | date: \"%d %B %Y %H:%M\" }}",
+      "category": "Utility",
+      "source": "OrchardCore.Liquid"
+    },
+    {
+      "name": "utc",
+      "description": "Converts a date to UTC.",
+      "syntax": "{{ value | utc }}",
+      "example": "{{ \"now\" | utc | date: \"%Y-%m-%dT%H:%M:%SZ\" }}",
+      "category": "Utility",
+      "source": "OrchardCore.Liquid"
+    },
+    {
+      "name": "inherited_terms",
+      "description": "Returns taxonomy terms and their ancestors.",
+      "syntax": "{{ TaxonomyField | inherited_terms }}",
+      "example": "{{ Model.ContentItem.Content.BlogPost.Categories | inherited_terms }}",
+      "category": "Taxonomy",
+      "source": "OrchardCore.Taxonomies"
+    },
+    {
+      "name": "taxonomy_terms",
+      "description": "Returns selected taxonomy terms.",
+      "syntax": "{{ TaxonomyField | taxonomy_terms }}",
+      "example": "{{ Model.ContentItem.Content.BlogPost.Tags | taxonomy_terms }}",
+      "category": "Taxonomy",
+      "source": "OrchardCore.Taxonomies"
+    },
+    {
+      "name": "has_claim",
+      "description": "Checks if a user has a specific claim.",
+      "syntax": "{{ User | has_claim: \"Permission\", \"value\" }}",
+      "example": "{% if User | has_claim: \"Permission\", \"ManageContent\" %}...{% endif %}",
+      "category": "User",
+      "source": "OrchardCore.Users"
+    },
+    {
+      "name": "has_role",
+      "description": "Checks if a user has a specific role.",
+      "syntax": "{{ User | has_role: \"Admin\" }}",
+      "example": "{% if User | has_role: \"Administrator\" %}Admin Area{% endif %}",
+      "category": "User",
+      "source": "OrchardCore.Users"
+    },
+    {
+      "name": "is_authenticated",
+      "description": "Checks if a user is authenticated.",
+      "syntax": "{{ User | is_authenticated }}",
+      "example": "{% if User | is_authenticated %}Welcome back{% endif %}",
+      "category": "User",
+      "source": "OrchardCore.Users"
+    },
+    {
+      "name": "user_id",
+      "description": "Returns the user's ID.",
+      "syntax": "{{ User | user_id }}",
+      "example": "{{ User | user_id }}",
+      "category": "User",
+      "source": "OrchardCore.Users"
+    },
+    {
+      "name": "query",
+      "description": "Executes a named query and returns results.",
+      "syntax": "{{ \"QueryName\" | query }}",
+      "example": "{% assign results = \"RecentPosts\" | query %}{% for item in results %}{{ item | display_text }}{% endfor %}",
+      "category": "Query",
+      "source": "OrchardCore.Queries"
+    }
+  ],
+  "tags": [
+    {
+      "name": "if",
+      "description": "Conditional block — renders content when condition is truthy.",
+      "syntax": "{% if condition %}...{% endif %}",
+      "example": "{% if Model.ContentItem.Published %}Published{% endif %}",
+      "category": "Control Flow",
+      "source": "Fluid",
+      "isBlock": true
+    },
+    {
+      "name": "elsif",
+      "description": "Else-if branch within an if block.",
+      "syntax": "{% elsif condition %}",
+      "example": "{% if count > 10 %}Many{% elsif count > 0 %}Some{% else %}None{% endif %}",
+      "category": "Control Flow",
+      "source": "Fluid",
+      "isBlock": false
+    },
+    {
+      "name": "else",
+      "description": "Else branch within an if or unless block.",
+      "syntax": "{% else %}",
+      "example": "{% if User | is_authenticated %}Welcome{% else %}Please log in{% endif %}",
+      "category": "Control Flow",
+      "source": "Fluid",
+      "isBlock": false
+    },
+    {
+      "name": "unless",
+      "description": "Negated conditional — renders content when condition is falsy.",
+      "syntax": "{% unless condition %}...{% endunless %}",
+      "example": "{% unless Model.ContentItem.Published %}Draft{% endunless %}",
+      "category": "Control Flow",
+      "source": "Fluid",
+      "isBlock": true
+    },
+    {
+      "name": "case",
+      "description": "Switch statement — matches a variable against multiple values.",
+      "syntax": "{% case var %}{% when \"val\" %}...{% endcase %}",
+      "example": "{% case Model.ContentItem.ContentType %}{% when \"BlogPost\" %}Blog{% when \"Page\" %}Page{% endcase %}",
+      "category": "Control Flow",
+      "source": "Fluid",
+      "isBlock": true
+    },
+    {
+      "name": "for",
+      "description": "Loops over an array.",
+      "syntax": "{% for item in array %}...{% endfor %}",
+      "example": "{% for item in Model.ContentItem.Content.BagPart.ContentItems %}<p>{{ item | display_text }}</p>{% endfor %}",
+      "category": "Iteration",
+      "source": "Fluid",
+      "isBlock": true
+    },
+    {
+      "name": "break",
+      "description": "Exits a for loop.",
+      "syntax": "{% break %}",
+      "example": "{% for item in array %}{% if item == \"stop\" %}{% break %}{% endif %}{{ item }}{% endfor %}",
+      "category": "Iteration",
+      "source": "Fluid",
+      "isBlock": false
+    },
+    {
+      "name": "continue",
+      "description": "Skips to the next iteration of a for loop.",
+      "syntax": "{% continue %}",
+      "example": "{% for item in array %}{% if item == \"skip\" %}{% continue %}{% endif %}{{ item }}{% endfor %}",
+      "category": "Iteration",
+      "source": "Fluid",
+      "isBlock": false
+    },
+    {
+      "name": "cycle",
+      "description": "Alternates between values on each iteration.",
+      "syntax": "{% cycle \"odd\", \"even\" %}",
+      "example": "{% for item in array %}<tr class=\"{% cycle \"odd\", \"even\" %}\">{{ item }}</tr>{% endfor %}",
+      "category": "Iteration",
+      "source": "Fluid",
+      "isBlock": false
+    },
+    {
+      "name": "tablerow",
+      "description": "Generates HTML table rows for each item in an array.",
+      "syntax": "{% tablerow item in array %}...{% endtablerow %}",
+      "example": "{% tablerow item in array cols:2 %}{{ item }}{% endtablerow %}",
+      "category": "Iteration",
+      "source": "Fluid",
+      "isBlock": true
+    },
+    {
+      "name": "assign",
+      "description": "Assigns a value to a variable.",
+      "syntax": "{% assign var = value %}",
+      "example": "{% assign title = Model.ContentItem | display_text %}",
+      "category": "Variable",
+      "source": "Fluid",
+      "isBlock": false
+    },
+    {
+      "name": "capture",
+      "description": "Captures block output into a variable.",
+      "syntax": "{% capture var %}...{% endcapture %}",
+      "example": "{% capture greeting %}Hello {{ User | user_id }}{% endcapture %}{{ greeting }}",
+      "category": "Variable",
+      "source": "Fluid",
+      "isBlock": true
+    },
+    {
+      "name": "increment",
+      "description": "Increments and outputs a counter.",
+      "syntax": "{% increment counter %}",
+      "example": "{% increment myCounter %} → 0, 1, 2...",
+      "category": "Variable",
+      "source": "Fluid",
+      "isBlock": false
+    },
+    {
+      "name": "decrement",
+      "description": "Decrements and outputs a counter.",
+      "syntax": "{% decrement counter %}",
+      "example": "{% decrement myCounter %} → -1, -2, -3...",
+      "category": "Variable",
+      "source": "Fluid",
+      "isBlock": false
+    },
+    {
+      "name": "comment",
+      "description": "Ignores enclosed content — used for comments.",
+      "syntax": "{% comment %}...{% endcomment %}",
+      "example": "{% comment %}This is a comment{% endcomment %}",
+      "category": "Output",
+      "source": "Fluid",
+      "isBlock": true
+    },
+    {
+      "name": "raw",
+      "description": "Outputs Liquid syntax literally without processing.",
+      "syntax": "{% raw %}...{% endraw %}",
+      "example": "{% raw %}{{ this is not processed }}{% endraw %}",
+      "category": "Output",
+      "source": "Fluid",
+      "isBlock": true
+    },
+    {
+      "name": "cache",
+      "description": "Caches block output with the specified key.",
+      "syntax": "{% cache \"key\" %}...{% endcache %}",
+      "example": "{% cache \"sidebar\" %}{{ Model | shape_render }}{% endcache %}",
+      "category": "OrchardCore",
+      "source": "OrchardCore",
+      "isBlock": true
+    },
+    {
+      "name": "shape",
+      "description": "Renders a named shape.",
+      "syntax": "{% shape \"ShapeName\" prop: val %}",
+      "example": "{% shape \"ContentItem_Summary\" ContentItem: Model.ContentItem %}",
+      "category": "OrchardCore",
+      "source": "OrchardCore",
+      "isBlock": false
+    },
+    {
+      "name": "zone",
+      "description": "Adds content to a layout zone.",
+      "syntax": "{% zone \"ZoneName\" %}...{% endzone %}",
+      "example": "{% zone \"Footer\" %}<p>Footer content</p>{% endzone %}",
+      "category": "OrchardCore",
+      "source": "OrchardCore",
+      "isBlock": true
+    },
+    {
+      "name": "render_section",
+      "description": "Renders a named section.",
+      "syntax": "{% render_section \"SectionName\" %}",
+      "example": "{% render_section \"Header\" %}",
+      "category": "OrchardCore",
+      "source": "OrchardCore",
+      "isBlock": false
+    },
+    {
+      "name": "page_title",
+      "description": "Sets the page title.",
+      "syntax": "{% page_title \"Title\" %}",
+      "example": "{% page_title Model.ContentItem | display_text %}",
+      "category": "OrchardCore",
+      "source": "OrchardCore",
+      "isBlock": false
+    },
+    {
+      "name": "render_body",
+      "description": "Renders the body content in a layout.",
+      "syntax": "{% render_body %}",
+      "example": "{% render_body %}",
+      "category": "OrchardCore",
+      "source": "OrchardCore",
+      "isBlock": false
+    },
+    {
+      "name": "resources",
+      "description": "Renders registered resources (scripts or styles).",
+      "syntax": "{% resources type: \"script\" %}",
+      "example": "{% resources type: \"script\", position: \"Foot\" %}",
+      "category": "OrchardCore",
+      "source": "OrchardCore",
+      "isBlock": false
+    },
+    {
+      "name": "script",
+      "description": "Registers an inline script.",
+      "syntax": "{% script %}...{% endscript %}",
+      "example": "{% script %}console.log('Hello');{% endscript %}",
+      "category": "OrchardCore",
+      "source": "OrchardCore",
+      "isBlock": true
+    },
+    {
+      "name": "style",
+      "description": "Registers an inline style.",
+      "syntax": "{% style %}...{% endstyle %}",
+      "example": "{% style %}.my-class { color: red; }{% endstyle %}",
+      "category": "OrchardCore",
+      "source": "OrchardCore",
+      "isBlock": true
+    },
+    {
+      "name": "a",
+      "description": "Anchor tag helper — generates link elements.",
+      "syntax": "{% a href: \"url\", class: \"btn\" %}Text{% enda %}",
+      "example": "{% a href: \"~/blog\" %}Visit Blog{% enda %}",
+      "category": "OrchardCore",
+      "source": "OrchardCore",
+      "isBlock": true
+    },
+    {
+      "name": "helper",
+      "description": "Invokes a Razor tag helper.",
+      "syntax": "{% helper \"HelperName\", param: val %}",
+      "example": "{% helper \"menu\", alias: \"main-menu\" %}",
+      "category": "OrchardCore",
+      "source": "OrchardCore",
+      "isBlock": false
+    },
+    {
+      "name": "httpcontext",
+      "description": "Accesses HttpContext properties.",
+      "syntax": "{% httpcontext %}",
+      "example": "{% httpcontext %}{{ HttpContext.Request.Path }}{% endhttpcontext %}",
+      "category": "OrchardCore",
+      "source": "OrchardCore",
+      "isBlock": false
+    },
+    {
+      "name": "liquid",
+      "description": "Multi-statement Liquid tag for compact syntax.",
+      "syntax": "{% liquid assign x = 1 %}",
+      "example": "{% liquid assign title = Model.ContentItem | display_text %}",
+      "category": "OrchardCore",
+      "source": "OrchardCore",
+      "isBlock": false
+    }
+  ]
+}

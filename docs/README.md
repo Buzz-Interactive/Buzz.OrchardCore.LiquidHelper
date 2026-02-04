@@ -38,17 +38,17 @@ The `samples/` folder contains a host web app for local development/testing. The
 - [ ] Checkbox appears in content type editor field settings
 
 ### Phase 5: Dictionary Service
-- [ ] `liquid-manifest.json` static file with filters/tags
-- [ ] `ILiquidHelperDictionaryService` interface
-- [ ] `LiquidHelperDictionaryService` implementation
-- [ ] Content type discovery via `IContentDefinitionManager`
-- [ ] Field opt-in filtering via `LiquidHelperFieldSettings`
+- [x] `liquid-manifest.json` static file with filters/tags
+- [x] `ILiquidHelperDictionaryService` interface
+- [x] `LiquidHelperDictionaryService` implementation
+- [x] Content type discovery via `IContentDefinitionManager`
+- [x] Field opt-in filtering via `LiquidHelperFieldSettings`
 
 ### Phase 6: Admin API Endpoint
-- [ ] `LiquidHelperAdminController` with `[Admin]` attribute
-- [ ] `/Admin/LiquidHelper/Dictionary` GET endpoint
-- [ ] Authorized, returns JSON from dictionary service
-- [ ] Anti-forgery token handling
+- [x] `LiquidHelperAdminController` with `[Admin]` attribute
+- [x] `/Admin/LiquidHelper/Dictionary` GET endpoint
+- [x] Authorized, returns JSON from dictionary service
+- [x] Anti-forgery token handling
 
 ### Phase 7: Vue.js Modal Application
 - [ ] Vue 3 app scaffold (CDN, no build step)
