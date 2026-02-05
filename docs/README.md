@@ -24,7 +24,7 @@ The `samples/` folder contains a host web app for local development/testing. The
 - [x] `LiquidHelperNavbarDisplayDriver` (DisplayDriver<Navbar>)
 - [x] `LiquidHelperNavbar.cshtml` Razor view
 - [x] `ResourceManifest.cs` for CSS/JS
-- [ ] Button visible in admin toolbar
+- [x] Button visible in admin toolbar
 
 ### Phase 3: Data Models
 - [x] `LiquidFilterInfo` / `LiquidTagInfo` C# models
@@ -35,7 +35,7 @@ The `samples/` folder contains a host web app for local development/testing. The
 - [x] `LiquidHelperFieldSettings` model (`bool IncludeInHelper`)
 - [x] `LiquidHelperFieldSettingsDisplayDriver` (ContentPartFieldDefinitionDisplayDriver)
 - [x] `LiquidHelperFieldSettings_Edit.cshtml` Razor view
-- [ ] Checkbox appears in content type editor field settings
+- [x] Checkbox appears in content type editor field settings
 
 ### Phase 5: Dictionary Service
 - [x] `liquid-manifest.json` static file with filters/tags
@@ -58,37 +58,37 @@ The `samples/` folder contains a host web app for local development/testing. The
 - [x] Bootstrap 5 modal integration
 
 ### Phase 8: Focus Tracking
-- [ ] Track last-focused editor element before modal opens
-- [ ] Support Monaco editor instances
-- [ ] Support plain textarea elements
-- [ ] Support Trumbowyg rich-text editor
+- [x] Track last-focused editor element before modal opens
+- [x] Support Monaco editor instances
+- [x] Support plain textarea elements
+- [x] Support Trumbowyg rich-text editor
 
 ### Phase 9: Text Insertion
-- [ ] Insert at cursor for Monaco (via `executeEdits` API)
-- [ ] Insert at cursor for textarea (via `selectionStart`/`selectionEnd`)
-- [ ] Insert at cursor for Trumbowyg (via `execCommand`)
-- [ ] Clipboard fallback when insertion fails
+- [x] Insert at cursor for Monaco (via `executeEdits` API)
+- [x] Insert at cursor for textarea (via `selectionStart`/`selectionEnd`)
+- [x] Insert at cursor for Trumbowyg (via `execCommand`)
+- [x] Clipboard fallback when insertion fails
 
 ### Phase 10: Context Selector
-- [ ] Dropdown: Template / Workflow / Widget
-- [ ] Expression format changes based on context
-- [ ] Template: `{{ Model.ContentItem.Content.PartName.FieldName.Text }}`
-- [ ] Workflow: `{{ ContentItem.Content.PartName.FieldName.Text }}`
-- [ ] Widget: wraps with `{% assign %}`
+- [x] Dropdown: Template / Workflow / Widget
+- [x] Expression format changes based on context
+- [x] Template: `{{ Model.ContentItem.Content.PartName.FieldName.Text }}`
+- [x] Workflow: `{{ ContentItem.Content.PartName.FieldName.Text }}`
+- [x] Widget: wraps with `{% assign %}`
 
 ### Phase 11: Polish
-- [ ] CSS scoping / admin theme consistency
-- [ ] Error handling for API failures
-- [ ] Loading states
-- [ ] Empty-state messaging
-- [ ] Clipboard fallback UI feedback
+- [x] CSS scoping / admin theme consistency
+- [x] Error handling for API failures
+- [x] Loading states
+- [x] Empty-state messaging
+- [x] Clipboard fallback UI feedback
 
 ### Phase 12: Tests
-- [ ] Test project scaffolding (`tests/Buzz.OrchardCore.LiquidHelper.Tests/`)
-- [ ] `LiquidHelperDictionaryService` unit tests
-- [ ] `LiquidHelperFieldSettings` round-trip tests
-- [ ] Field type property mapping tests
-- [ ] API response shape tests
+- [x] Test project scaffolding (`tests/Buzz.OrchardCore.LiquidHelper.Tests/`)
+- [x] `LiquidHelperDictionaryService` unit tests
+- [x] `LiquidHelperFieldSettings` round-trip tests
+- [x] Field type property mapping tests
+- [x] API response shape tests
 
 ## Key Decisions
 

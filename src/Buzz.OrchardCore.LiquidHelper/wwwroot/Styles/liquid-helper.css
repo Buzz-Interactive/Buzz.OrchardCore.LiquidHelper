@@ -5,3 +5,21 @@
 #liquidHelperModal {
     z-index: 1060;
 }
+
+/* Scope all custom styles to the modal to avoid leaking into admin */
+#liquidHelperModal .modal-body code {
+    word-break: break-all;
+}
+
+#liquidHelperModal .card {
+    transition: border-color 0.15s;
+}
+
+#liquidHelperModal .card:hover {
+    border-color: var(--bs-primary, #0d6efd);
+}
+
+#liquidHelperModal .nav-tabs .badge {
+    font-size: 0.7em;
+    vertical-align: middle;
+}

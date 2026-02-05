@@ -13,6 +13,14 @@
             const context = ref('template');
             const copyFeedback = ref(null);
 
+            // Focus tracking — stores the editor that was focused before the modal opened
+            // Shape: { type: 'monaco'|'textarea'|'trumbowyg', editor?, element?, position?, selection?, range?, selectionStart?, selectionEnd? } | null
+            const lastEditor = ref(null);
+
+            // Insert feedback — tracks which field's Insert button to show feedback on
+            // Shape: { key: string, type: 'inserted'|'copied' } | null
+            const insertFeedback = ref(null);
+
             // Data
             const filters = ref([]);
             const tags = ref([]);
@@ -98,9 +106,155 @@
                 }, 1500);
             }
 
-            // Insert into editor (Phase 8/9 will expand this)
-            function insertExpression(text) {
-                copyToClipboard(text, '__inserted__');
+            // Capture the focused editor element before the modal steals focus.
+            // Called on 'show.bs.modal' which fires before focus moves.
+            function captureEditorFocus() {
+                var active = document.activeElement;
+
+                // 1. Monaco — active element will be inside .monaco-editor
+                var monacoContainer = active ? active.closest('.monaco-editor') : null;
+                if (monacoContainer && typeof monaco !== 'undefined' && monaco.editor) {
+                    var editors = monaco.editor.getEditors
+                        ? monaco.editor.getEditors()
+                        : [];
+                    for (var i = 0; i < editors.length; i++) {
+                        var domNode = editors[i].getDomNode();
+                        if (domNode && monacoContainer.contains(domNode)) {
+                            lastEditor.value = {
+                                type: 'monaco',
+                                editor: editors[i],
+                                position: editors[i].getPosition(),
+                                selection: editors[i].getSelection(),
+                            };
+                            return;
+                        }
+                    }
+                }
+
+                // 2. Trumbowyg — contenteditable div inside .trumbowyg-box
+                var trumbowygEl = active
+                    ? active.closest('.trumbowyg-editor')
+                    : null;
+                if (trumbowygEl) {
+                    var sel = window.getSelection();
+                    var range =
+                        sel && sel.rangeCount > 0
+                            ? sel.getRangeAt(0).cloneRange()
+                            : null;
+                    lastEditor.value = {
+                        type: 'trumbowyg',
+                        element: trumbowygEl,
+                        range: range,
+                    };
+                    return;
+                }
+
+                // 3. Plain textarea
+                if (active && active.tagName === 'TEXTAREA') {
+                    lastEditor.value = {
+                        type: 'textarea',
+                        element: active,
+                        selectionStart: active.selectionStart,
+                        selectionEnd: active.selectionEnd,
+                    };
+                    return;
+                }
+
+                // No recognised editor
+                lastEditor.value = null;
+            }
+
+            // Insert text into the editor that was focused before the modal opened.
+            // Falls back to clipboard copy if no editor was tracked or insertion fails.
+            function insertExpression(text, feedbackKey) {
+                var target = lastEditor.value;
+
+                function showFeedback(type) {
+                    insertFeedback.value = { key: feedbackKey, type: type };
+                    setTimeout(function () {
+                        insertFeedback.value = null;
+                    }, 1500);
+                }
+
+                if (!target) {
+                    copyToClipboard(text, null);
+                    showFeedback('copied');
+                    return;
+                }
+
+                try {
+                    if (target.type === 'monaco') {
+                        insertIntoMonaco(target, text);
+                    } else if (target.type === 'textarea') {
+                        insertIntoTextarea(target, text);
+                    } else if (target.type === 'trumbowyg') {
+                        insertIntoTrumbowyg(target, text);
+                    } else {
+                        copyToClipboard(text, null);
+                        showFeedback('copied');
+                        return;
+                    }
+                    showFeedback('inserted');
+                } catch (e) {
+                    copyToClipboard(text, null);
+                    showFeedback('copied');
+                }
+            }
+
+            function getInsertLabel(feedbackKey) {
+                if (insertFeedback.value && insertFeedback.value.key === feedbackKey) {
+                    return insertFeedback.value.type === 'inserted'
+                        ? 'Inserted!'
+                        : 'Copied!';
+                }
+                return 'Insert';
+            }
+
+            function insertIntoMonaco(target, text) {
+                var editor = target.editor;
+                var pos = target.position || editor.getPosition();
+                var sel = target.selection;
+
+                var range = sel && !sel.isEmpty()
+                    ? sel
+                    : {
+                        startLineNumber: pos.lineNumber,
+                        startColumn: pos.column,
+                        endLineNumber: pos.lineNumber,
+                        endColumn: pos.column,
+                    };
+
+                editor.executeEdits('liquid-helper', [
+                    { range: range, text: text, forceMoveMarkers: true },
+                ]);
+                editor.focus();
+            }
+
+            function insertIntoTextarea(target, text) {
+                var el = target.element;
+                var start = target.selectionStart;
+                var end = target.selectionEnd;
+                var value = el.value;
+
+                el.value = value.substring(0, start) + text + value.substring(end);
+                el.selectionStart = el.selectionEnd = start + text.length;
+
+                // Trigger input event so frameworks pick up the change
+                el.dispatchEvent(new Event('input', { bubbles: true }));
+                el.focus();
+            }
+
+            function insertIntoTrumbowyg(target, text) {
+                var el = target.element;
+                el.focus();
+
+                if (target.range) {
+                    var sel = window.getSelection();
+                    sel.removeAllRanges();
+                    sel.addRange(target.range);
+                }
+
+                document.execCommand('insertText', false, text);
             }
 
             // Fetch data
@@ -149,6 +303,11 @@
             onMounted(function () {
                 var modal = document.getElementById('liquidHelperModal');
                 if (modal) {
+                    // Capture editor focus BEFORE the modal steals it
+                    modal.addEventListener('show.bs.modal', function () {
+                        captureEditorFocus();
+                    });
+
                     modal.addEventListener('shown.bs.modal', function () {
                         if (filters.value.length === 0) {
                             loadDictionary();
@@ -168,6 +327,8 @@
                 activeTab: activeTab,
                 context: context,
                 copyFeedback: copyFeedback,
+                insertFeedback: insertFeedback,
+                lastEditor: lastEditor,
                 filteredFilters: filteredFilters,
                 filteredTags: filteredTags,
                 filteredFields: filteredFields,
@@ -175,6 +336,7 @@
                 getFieldExpression: getFieldExpression,
                 copyToClipboard: copyToClipboard,
                 insertExpression: insertExpression,
+                getInsertLabel: getInsertLabel,
                 loadDictionary: loadDictionary,
             };
         },
@@ -303,9 +465,9 @@
                                     </div>\
                                     <div class="d-flex gap-1">\
                                         <button class="btn btn-sm btn-outline-secondary"\
-                                                @click="insertExpression(getFieldExpression(field))"\
-                                                title="Insert at cursor">\
-                                            Insert\
+                                                @click="insertExpression(getFieldExpression(field), typeName + field.fieldName + field.propertyName)"\
+                                                :title="getInsertLabel(typeName + field.fieldName + field.propertyName)">\
+                                            {{ getInsertLabel(typeName + field.fieldName + field.propertyName) }}\
                                         </button>\
                                         <button class="btn btn-sm btn-outline-primary"\
                                                 @click="copyToClipboard(getFieldExpression(field), field.fieldName)"\
