@@ -378,6 +378,13 @@
                         if (filters.value.length === 0) {
                             loadDictionary();
                         }
+                        // Initialise Bootstrap popovers inside the modal
+                        var popovers = modal.querySelectorAll('[data-bs-toggle="popover"]');
+                        popovers.forEach(function (el) {
+                            if (!bootstrap.Popover.getInstance(el)) {
+                                new bootstrap.Popover(el);
+                            }
+                        });
                         var searchInput = modal.querySelector(
                             'input[type="search"]'
                         );
@@ -426,6 +433,12 @@
                     <div class="form-check form-switch ms-3 mb-0">
                         <input class="form-check-input" type="checkbox" id="lhShowUndocumented" v-model="showUndocumented">
                         <label class="form-check-label small text-muted" for="lhShowUndocumented">Undocumented</label>
+                        <i class="fa-solid fa-question-circle text-muted ms-1 lh-hint-icon"
+                           data-bs-toggle="popover"
+                           data-bs-trigger="focus"
+                           data-bs-placement="bottom"
+                           tabindex="0"
+                           data-bs-content="Undocumented filters are discovered at runtime but have no description or metadata in the manifest."></i>
                     </div>
                 </div>
                 <div v-if="loading" class="text-center py-4">

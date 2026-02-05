@@ -98,6 +98,12 @@
     border-left: 3px solid rgb(113, 186, 112);
 }
 
+/* Hint icon for popover */
+#liquidHelperModal .lh-hint-icon {
+    font-size: 0.75rem;
+    cursor: pointer;
+}
+
 /* Undocumented filter — dashed border, muted */
 #liquidHelperModal .card.lh-card-undocumented {
     border-style: dashed;
