@@ -417,6 +417,22 @@
       "source": "OrchardCore.Contents"
     },
     {
+      "name": "container",
+      "description": "Returns the container content item of another content item.",
+      "syntax": "{{ ContentItem | container }}",
+      "example": "{{ Model.ContentItem | container | display_text }}",
+      "category": "Content",
+      "source": "OrchardCore.Contents"
+    },
+    {
+      "name": "shape_new",
+      "description": "Creates a new shape with the specified name.",
+      "syntax": "{{ \"ShapeName\" | shape_new }}",
+      "example": "{% assign date_time = \"DateTime\" | shape_new %}{{ date_time | shape_render }}",
+      "category": "Shape",
+      "source": "OrchardCore.DisplayManagement"
+    },
+    {
       "name": "shape_render",
       "description": "Renders a shape to HTML.",
       "syntax": "{{ shape | shape_render }}",
@@ -470,6 +486,30 @@
       "syntax": "{{ \"image.jpg\" | asset_url }}",
       "example": "{{ Model.ContentItem.Content.BlogPost.Image.Paths | first | asset_url }}",
       "category": "Url",
+      "source": "OrchardCore.Liquid"
+    },
+    {
+      "name": "liquid",
+      "description": "Renders a Liquid string template within content.",
+      "syntax": "{{ value | liquid }}",
+      "example": "{{ Model.ContentItem.Content.Paragraph.Content.Html | liquid }}",
+      "category": "Rendering",
+      "source": "OrchardCore.Liquid"
+    },
+    {
+      "name": "shortcode",
+      "description": "Renders shortcodes embedded in content.",
+      "syntax": "{{ value | shortcode }}",
+      "example": "{{ Model.ContentItem.Content.RawHtml.Content.Html | shortcode | raw }}",
+      "category": "Rendering",
+      "source": "OrchardCore.Shortcodes"
+    },
+    {
+      "name": "jsonparse",
+      "description": "Converts a JSON string to a JObject for property access.",
+      "syntax": "{{ jsonString | jsonparse }}",
+      "example": "{% assign obj = '{\"name\":\"test\"}' | jsonparse %}{{ obj.name }}",
+      "category": "Type",
       "source": "OrchardCore.Liquid"
     },
     {
@@ -578,17 +618,25 @@
     },
     {
       "name": "has_claim",
-      "description": "Checks if a user has a specific claim.",
-      "syntax": "{{ User | has_claim: \"Permission\", \"value\" }}",
-      "example": "{% if User | has_claim: \"Permission\", \"ManageContent\" %}...{% endif %}",
+      "description": "Checks if a user has a specific claim type and value.",
+      "syntax": "{{ User | has_claim: \"type\", \"value\" }}",
+      "example": "{% if User | has_claim: \"email_verified\", \"true\" %}Verified{% endif %}",
       "category": "User",
       "source": "OrchardCore.Users"
     },
     {
-      "name": "has_role",
-      "description": "Checks if a user has a specific role.",
-      "syntax": "{{ User | has_role: \"Admin\" }}",
-      "example": "{% if User | has_role: \"Administrator\" %}Admin Area{% endif %}",
+      "name": "has_permission",
+      "description": "Checks if a user has a specific permission.",
+      "syntax": "{{ User | has_permission: \"Permission\" }}",
+      "example": "{% if User | has_permission: \"ManageContent\" %}...{% endif %}",
+      "category": "User",
+      "source": "OrchardCore.Users"
+    },
+    {
+      "name": "is_in_role",
+      "description": "Checks if a user is in a specific role.",
+      "syntax": "{{ User | is_in_role: \"RoleName\" }}",
+      "example": "{% if User | is_in_role: \"Administrator\" %}Admin Area{% endif %}",
       "category": "User",
       "source": "OrchardCore.Users"
     },
@@ -602,9 +650,33 @@
     },
     {
       "name": "user_id",
-      "description": "Returns the user's ID.",
+      "description": "Returns the user's unique identifier.",
       "syntax": "{{ User | user_id }}",
       "example": "{{ User | user_id }}",
+      "category": "User",
+      "source": "OrchardCore.Users"
+    },
+    {
+      "name": "user_email",
+      "description": "Returns the user's email address.",
+      "syntax": "{{ User | user_email }}",
+      "example": "{{ User | user_email }}",
+      "category": "User",
+      "source": "OrchardCore.Users"
+    },
+    {
+      "name": "users_by_id",
+      "description": "Loads user objects from the database by ID or array of IDs.",
+      "syntax": "{{ id | users_by_id }}",
+      "example": "{% assign user = User | user_id | users_by_id %}{{ user.UserName }}",
+      "category": "User",
+      "source": "OrchardCore.Users"
+    },
+    {
+      "name": "users_by_name",
+      "description": "Loads user objects by username or array of usernames.",
+      "syntax": "{{ \"username\" | users_by_name }}",
+      "example": "{% assign user = \"admin\" | users_by_name %}{{ user.Email }}",
       "category": "User",
       "source": "OrchardCore.Users"
     },

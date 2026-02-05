@@ -11,6 +11,7 @@
             const searchQuery = ref('');
             const activeTab = ref('all');
             const context = ref('template');
+            const showUndocumented = ref(true);
             const copyFeedback = ref(null);
 
             // Focus tracking — stores the editor that was focused before the modal opened
@@ -27,24 +28,40 @@
             const contentFields = ref([]);
 
             // Computed: filtered items
+            // Sort OC-sourced items before Fluid items
+            function ocFirst(a, b) {
+                var aOc = a.source && a.source.startsWith('OrchardCore') ? 0 : 1;
+                var bOc = b.source && b.source.startsWith('OrchardCore') ? 0 : 1;
+                return aOc - bOc;
+            }
+
             const filteredFilters = computed(() => {
-                if (!searchQuery.value) return filters.value;
-                const q = searchQuery.value.toLowerCase();
-                return filters.value.filter(f =>
-                    f.name.toLowerCase().includes(q) ||
-                    f.description.toLowerCase().includes(q) ||
-                    f.category.toLowerCase().includes(q)
-                );
+                var list = filters.value;
+                if (!showUndocumented.value) {
+                    list = list.filter(f => f.source !== 'Unknown');
+                }
+                if (searchQuery.value) {
+                    const q = searchQuery.value.toLowerCase();
+                    list = list.filter(f =>
+                        f.name.toLowerCase().includes(q) ||
+                        (f.description && f.description.toLowerCase().includes(q)) ||
+                        f.category.toLowerCase().includes(q)
+                    );
+                }
+                return list.slice().sort(ocFirst);
             });
 
             const filteredTags = computed(() => {
-                if (!searchQuery.value) return tags.value;
-                const q = searchQuery.value.toLowerCase();
-                return tags.value.filter(t =>
-                    t.name.toLowerCase().includes(q) ||
-                    t.description.toLowerCase().includes(q) ||
-                    t.category.toLowerCase().includes(q)
-                );
+                var list = tags.value;
+                if (searchQuery.value) {
+                    const q = searchQuery.value.toLowerCase();
+                    list = list.filter(t =>
+                        t.name.toLowerCase().includes(q) ||
+                        t.description.toLowerCase().includes(q) ||
+                        t.category.toLowerCase().includes(q)
+                    );
+                }
+                return list.slice().sort(ocFirst);
             });
 
             const filteredFields = computed(() => {
@@ -375,6 +392,7 @@
                 searchQuery: searchQuery,
                 activeTab: activeTab,
                 context: context,
+                showUndocumented: showUndocumented,
                 copyFeedback: copyFeedback,
                 insertFeedback: insertFeedback,
                 lastEditor: lastEditor,
@@ -400,11 +418,15 @@
             <div>
                 <div class="d-flex align-items-center justify-content-end mb-3">
                     <label class="form-label mb-0 me-2 small text-muted">Context:</label>
-                    <select class="form-select form-select-sm " style="max-width: 140px" v-model="context">
+                    <select class="form-select form-select-sm" style="max-width: 140px" v-model="context">
                         <option value="template">Template</option>
                         <option value="workflow">Workflow</option>
                         <option value="widget">Widget</option>
                     </select>
+                    <div class="form-check form-switch ms-3 mb-0">
+                        <input class="form-check-input" type="checkbox" id="lhShowUndocumented" v-model="showUndocumented">
+                        <label class="form-check-label small text-muted" for="lhShowUndocumented">Undocumented</label>
+                    </div>
                 </div>
                 <div v-if="loading" class="text-center py-4">
                     <div class="spinner-border spinner-border-sm" role="status">
@@ -461,20 +483,22 @@
                             <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-2 mb-3">
                                 <template v-if="section.type === 'filters'">
                                     <div class="col" v-for="item in section.items" :key="'f-' + item.name">
-                                        <div class="card h-100">
+                                        <div class="card h-100" :class="{ 'lh-card-oc': item.source && item.source.startsWith('OrchardCore'), 'lh-card-undocumented': item.source === 'Unknown' }">
                                             <div class="card-body py-2 px-3 d-flex flex-column">
-                                                <div class="d-flex align-items-center justify-content-between mb-1">
+                                                <div class="d-flex align-items-center mb-1">
                                                     <strong class="lh-card-name">{{ item.name }}</strong>
-                                                    <span class="badge bg-light text-dark ms-2 flex-shrink-0">{{ item.category }}</span>
-                                                </div>
-                                                <p class="lh-card-desc">{{ item.description }}</p>
-                                                <div class="lh-card-footer">
-                                                    <code class="lh-card-code">{{ item.syntax }}</code>
-                                                    <button class="lh-copy-btn" :class="{ copied: copyFeedback === item.name }"
+                                                    <span v-if="item.source === 'Unknown'" class="badge bg-warning text-dark ms-auto">undocumented</span>
+                                                    <span class="badge bg-light text-dark" :class="{ 'ms-auto': item.source !== 'Unknown', 'ms-1': item.source === 'Unknown' }">{{ item.category }}</span>
+                                                    <button class="lh-copy-btn ms-2" :class="{ copied: copyFeedback === item.name }"
                                                             title="Copy to clipboard"
                                                             @click="copyToClipboard(item.syntax, item.name)">
                                                         <i :class="copyFeedback === item.name ? 'fa-solid fa-check' : 'fa-regular fa-copy'"></i>
                                                     </button>
+                                                </div>
+                                                <p v-if="item.description" class="lh-card-desc">{{ item.description }}</p>
+                                                <span v-if="item.source && item.source !== 'Unknown'" class="lh-card-source">{{ item.source }}</span>
+                                                <div class="lh-card-footer">
+                                                    <code class="lh-card-code">{{ item.syntax }}</code>
                                                 </div>
                                             </div>
                                         </div>
@@ -482,23 +506,24 @@
                                 </template>
                                 <template v-if="section.type === 'tags'">
                                     <div class="col" v-for="item in section.items" :key="'t-' + item.name">
-                                        <div class="card h-100">
+                                        <div class="card h-100" :class="{ 'lh-card-oc': item.source && item.source.startsWith('OrchardCore') }">
                                             <div class="card-body py-2 px-3 d-flex flex-column">
-                                                <div class="d-flex align-items-center justify-content-between mb-1">
+                                                <div class="d-flex align-items-center mb-1">
                                                     <strong class="lh-card-name">{{ item.name }}</strong>
-                                                    <div class="d-flex gap-1 flex-shrink-0 ms-2">
+                                                    <div class="d-flex gap-1 ms-auto">
                                                         <span v-if="item.isBlock" class="badge bg-info">block</span>
                                                         <span class="badge bg-light text-dark">{{ item.category }}</span>
                                                     </div>
-                                                </div>
-                                                <p class="lh-card-desc">{{ item.description }}</p>
-                                                <div class="lh-card-footer">
-                                                    <code class="lh-card-code">{{ item.syntax }}</code>
-                                                    <button class="lh-copy-btn" :class="{ copied: copyFeedback === item.name }"
+                                                    <button class="lh-copy-btn ms-2" :class="{ copied: copyFeedback === item.name }"
                                                             title="Copy to clipboard"
                                                             @click="copyToClipboard(item.syntax, item.name)">
                                                         <i :class="copyFeedback === item.name ? 'fa-solid fa-check' : 'fa-regular fa-copy'"></i>
                                                     </button>
+                                                </div>
+                                                <p class="lh-card-desc">{{ item.description }}</p>
+                                                <span v-if="item.source" class="lh-card-source">{{ item.source }}</span>
+                                                <div class="lh-card-footer">
+                                                    <code class="lh-card-code">{{ item.syntax }}</code>
                                                 </div>
                                             </div>
                                         </div>
@@ -509,24 +534,22 @@
                                          :key="'cf-' + field.contentType + field.fieldName + field.propertyName">
                                         <div class="card h-100">
                                             <div class="card-body py-2 px-3 d-flex flex-column">
-                                                <div class="d-flex align-items-center justify-content-between mb-1">
+                                                <div class="d-flex align-items-center mb-1">
                                                     <strong class="lh-card-name">{{ field.fieldDisplayName }}</strong>
-                                                    <span class="badge bg-light text-dark ms-2 flex-shrink-0">{{ field.fieldType }}</span>
+                                                    <span class="badge bg-light text-dark ms-auto">{{ field.fieldType }}</span>
+                                                    <button class="lh-copy-btn ms-2" :class="{ copied: copyFeedback === field.fieldName }"
+                                                            title="Copy to clipboard"
+                                                            @click="copyToClipboard(getFieldExpression(field), field.fieldName)">
+                                                        <i :class="copyFeedback === field.fieldName ? 'fa-solid fa-check' : 'fa-regular fa-copy'"></i>
+                                                    </button>
                                                 </div>
                                                 <p class="lh-card-desc">{{ field.partDisplayName }} &rarr; {{ field.propertyName }}</p>
                                                 <div class="lh-card-footer">
                                                     <code class="lh-card-code">{{ getFieldExpression(field) }}</code>
-                                                    <div class="lh-card-actions">
-                                                        <button class="btn btn-primary lh-insert-btn"
-                                                                @click="insertExpression(getFieldExpression(field), field.contentType + field.fieldName + field.propertyName)">
-                                                            {{ getInsertLabel(field.contentType + field.fieldName + field.propertyName) }}
-                                                        </button>
-                                                        <button class="lh-copy-btn" :class="{ copied: copyFeedback === field.fieldName }"
-                                                                title="Copy to clipboard"
-                                                                @click="copyToClipboard(getFieldExpression(field), field.fieldName)">
-                                                            <i :class="copyFeedback === field.fieldName ? 'fa-solid fa-check' : 'fa-regular fa-copy'"></i>
-                                                        </button>
-                                                    </div>
+                                                    <button class="btn btn-primary lh-insert-btn ms-auto"
+                                                            @click="insertExpression(getFieldExpression(field), field.contentType + field.fieldName + field.propertyName)">
+                                                        {{ getInsertLabel(field.contentType + field.fieldName + field.propertyName) }}
+                                                    </button>
                                                 </div>
                                             </div>
                                         </div>

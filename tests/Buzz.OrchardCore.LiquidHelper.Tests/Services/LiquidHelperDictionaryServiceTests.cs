@@ -8,7 +8,10 @@ using System.Threading.Tasks;
 using Buzz.OrchardCore.LiquidHelper.Models;
 using Buzz.OrchardCore.LiquidHelper.Services;
 using Buzz.OrchardCore.LiquidHelper.Tests.Fixtures;
+using Fluid;
+using Fluid.Values;
 using FluentAssertions;
+using Microsoft.Extensions.Options;
 using NSubstitute;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
@@ -20,22 +23,28 @@ namespace Buzz.OrchardCore.LiquidHelper.Tests.Services;
 public class LiquidHelperDictionaryServiceTests : IDisposable
 {
     private readonly IContentDefinitionManager _contentDefinitionManager;
+    private readonly TemplateOptions _templateOptions;
     private readonly LiquidHelperDictionaryService _sut;
 
     public LiquidHelperDictionaryServiceTests()
     {
         _contentDefinitionManager = Substitute.For<IContentDefinitionManager>();
+        _templateOptions = new TemplateOptions();
 
         // Clear and pre-populate the static manifest cache so the service
         // never hits the file system (Application/Module are concrete classes).
         ClearStaticCache();
         SeedStaticCache(
-            Array.Empty<LiquidFilterInfo>(),
+            new Dictionary<string, LiquidFilterInfo>(),
             Array.Empty<LiquidTagInfo>());
+
+        var options = Substitute.For<IOptions<TemplateOptions>>();
+        options.Value.Returns(_templateOptions);
 
         _sut = new LiquidHelperDictionaryService(
             _contentDefinitionManager,
-            Substitute.For<IApplicationContext>());
+            Substitute.For<IApplicationContext>(),
+            options);
     }
 
     public void Dispose()
@@ -335,16 +344,175 @@ public class LiquidHelperDictionaryServiceTests : IDisposable
 
     #endregion
 
+    #region Runtime Filter Discovery Tests
+
+    [Fact]
+    public async Task GetDictionaryAsync_RuntimeFilter_WithMetadata_UsesManifestInfo()
+    {
+        var metadata = new Dictionary<string, LiquidFilterInfo>
+        {
+            ["slugify"] = new LiquidFilterInfo
+            {
+                Name = "slugify",
+                Description = "Converts to URL slug.",
+                Syntax = "{{ value | slugify }}",
+                Example = "{{ \"Hello World\" | slugify }} → hello-world",
+                Category = "String",
+                Source = "Fluid",
+            },
+        };
+
+        ClearStaticCache();
+        SeedStaticCache(metadata, Array.Empty<LiquidTagInfo>());
+
+        // Register the filter in TemplateOptions
+        _templateOptions.Filters.AddFilter("slugify", (input, args, ctx) =>
+            new ValueTask<FluidValue>(input));
+
+        _contentDefinitionManager.ListTypeDefinitionsAsync()
+            .Returns(Array.Empty<ContentTypeDefinition>());
+
+        var result = await _sut.GetDictionaryAsync();
+
+        var slugify = result.Filters.Should().Contain(f => f.Name == "slugify")
+            .Which;
+
+        slugify.Should().BeEquivalentTo(new
+        {
+            Name = "slugify",
+            Description = "Converts to URL slug.",
+            Category = "String",
+            Source = "Fluid",
+        });
+    }
+
+    [Fact]
+    public async Task GetDictionaryAsync_RuntimeFilter_WithoutMetadata_CreatesUndocumented()
+    {
+        ClearStaticCache();
+        SeedStaticCache(
+            new Dictionary<string, LiquidFilterInfo>(),
+            Array.Empty<LiquidTagInfo>());
+
+        // Register a filter that has no manifest entry
+        _templateOptions.Filters.AddFilter("my_custom_filter", (input, args, ctx) =>
+            new ValueTask<FluidValue>(input));
+
+        _contentDefinitionManager.ListTypeDefinitionsAsync()
+            .Returns(Array.Empty<ContentTypeDefinition>());
+
+        var result = await _sut.GetDictionaryAsync();
+
+        // TemplateOptions comes pre-loaded with Fluid built-in filters,
+        // so we check that our custom filter appears with the expected shape
+        var custom = result.Filters.Should().Contain(f => f.Name == "my_custom_filter")
+            .Which;
+
+        custom.Should().BeEquivalentTo(new
+        {
+            Name = "my_custom_filter",
+            Description = string.Empty,
+            Syntax = "{{ value | my_custom_filter }}",
+            Example = string.Empty,
+            Category = "Other",
+            Source = "Unknown",
+        });
+    }
+
+    [Fact]
+    public async Task GetDictionaryAsync_MixedFilters_DocumentedAndUndocumented()
+    {
+        var metadata = new Dictionary<string, LiquidFilterInfo>
+        {
+            ["slugify"] = new LiquidFilterInfo
+            {
+                Name = "slugify",
+                Description = "Converts to URL slug.",
+                Syntax = "{{ value | slugify }}",
+                Category = "String",
+                Source = "Fluid",
+            },
+        };
+
+        ClearStaticCache();
+        SeedStaticCache(metadata, Array.Empty<LiquidTagInfo>());
+
+        _templateOptions.Filters.AddFilter("slugify", (input, args, ctx) =>
+            new ValueTask<FluidValue>(input));
+        _templateOptions.Filters.AddFilter("unknown_one", (input, args, ctx) =>
+            new ValueTask<FluidValue>(input));
+
+        _contentDefinitionManager.ListTypeDefinitionsAsync()
+            .Returns(Array.Empty<ContentTypeDefinition>());
+
+        var result = await _sut.GetDictionaryAsync();
+
+        result.Filters.Should().Contain(f => f.Name == "slugify" && f.Source == "Fluid");
+        result.Filters.Should().Contain(f => f.Name == "unknown_one" && f.Source == "Unknown");
+    }
+
+    [Fact]
+    public async Task GetDictionaryAsync_BuiltInFiltersWithNoMetadata_AllMarkedUndocumented()
+    {
+        ClearStaticCache();
+        SeedStaticCache(
+            new Dictionary<string, LiquidFilterInfo>(),
+            Array.Empty<LiquidTagInfo>());
+
+        // Don't register any extra filters — TemplateOptions has Fluid built-ins
+
+        _contentDefinitionManager.ListTypeDefinitionsAsync()
+            .Returns(Array.Empty<ContentTypeDefinition>());
+
+        var result = await _sut.GetDictionaryAsync();
+
+        // Fluid built-in filters are present and all marked as undocumented
+        result.Filters.Should().NotBeEmpty();
+        result.Filters.Should().OnlyContain(f => f.Source == "Unknown" && f.Category == "Other");
+    }
+
+    [Fact]
+    public async Task GetDictionaryAsync_ManifestMetadataNotInRuntime_IsNotIncluded()
+    {
+        var metadata = new Dictionary<string, LiquidFilterInfo>
+        {
+            ["orphan_filter"] = new LiquidFilterInfo
+            {
+                Name = "orphan_filter",
+                Description = "This filter is in the manifest but not registered at runtime.",
+                Syntax = "{{ value | orphan_filter }}",
+                Category = "String",
+                Source = "Fluid",
+            },
+        };
+
+        ClearStaticCache();
+        SeedStaticCache(metadata, Array.Empty<LiquidTagInfo>());
+
+        // Don't register orphan_filter in TemplateOptions
+
+        _contentDefinitionManager.ListTypeDefinitionsAsync()
+            .Returns(Array.Empty<ContentTypeDefinition>());
+
+        var result = await _sut.GetDictionaryAsync();
+
+        // orphan_filter is in the manifest but not registered at runtime,
+        // so it should not appear in results
+        result.Filters.Should().NotContain(f => f.Name == "orphan_filter");
+    }
+
+    #endregion
+
     #region Helpers
 
     private static void SeedStaticCache(
-        IReadOnlyList<LiquidFilterInfo> filters,
+        Dictionary<string, LiquidFilterInfo> filterMetadata,
         IReadOnlyList<LiquidTagInfo> tags)
     {
         var type = typeof(LiquidHelperDictionaryService);
         const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Static;
 
-        type.GetField("_cachedFilters", flags)!.SetValue(null, filters);
+        type.GetField("_cachedFilterMetadata", flags)!.SetValue(null, filterMetadata);
         type.GetField("_cachedTags", flags)!.SetValue(null, tags);
     }
 
@@ -353,7 +521,7 @@ public class LiquidHelperDictionaryServiceTests : IDisposable
         var type = typeof(LiquidHelperDictionaryService);
         const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Static;
 
-        type.GetField("_cachedFilters", flags)?.SetValue(null, null);
+        type.GetField("_cachedFilterMetadata", flags)?.SetValue(null, null);
         type.GetField("_cachedTags", flags)?.SetValue(null, null);
     }
 

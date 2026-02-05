@@ -1,7 +1,10 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Buzz.OrchardCore.LiquidHelper.Models;
+using Fluid;
+using Microsoft.Extensions.Options;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.Modules;
@@ -12,8 +15,9 @@ public sealed class LiquidHelperDictionaryService : ILiquidHelperDictionaryServi
 {
     private readonly IContentDefinitionManager _contentDefinitionManager;
     private readonly IApplicationContext _applicationContext;
+    private readonly TemplateOptions _templateOptions;
 
-    private static IReadOnlyList<LiquidFilterInfo> _cachedFilters;
+    private static Dictionary<string, LiquidFilterInfo> _cachedFilterMetadata;
     private static IReadOnlyList<LiquidTagInfo> _cachedTags;
     private static readonly object _cacheLock = new();
 
@@ -37,15 +41,18 @@ public sealed class LiquidHelperDictionaryService : ILiquidHelperDictionaryServi
 
     public LiquidHelperDictionaryService(
         IContentDefinitionManager contentDefinitionManager,
-        IApplicationContext applicationContext)
+        IApplicationContext applicationContext,
+        IOptions<TemplateOptions> templateOptions)
     {
         _contentDefinitionManager = contentDefinitionManager;
         _applicationContext = applicationContext;
+        _templateOptions = templateOptions.Value;
     }
 
     public async Task<LiquidHelperApiResponse> GetDictionaryAsync()
     {
-        var (filters, tags) = LoadStaticManifest();
+        var filters = GetRegisteredFilters();
+        var tags = LoadTags();
         var contentFields = await GetContentFieldPathsAsync();
 
         return new LiquidHelperApiResponse
@@ -56,38 +63,84 @@ public sealed class LiquidHelperDictionaryService : ILiquidHelperDictionaryServi
         };
     }
 
-    private (IReadOnlyList<LiquidFilterInfo>, IReadOnlyList<LiquidTagInfo>) LoadStaticManifest()
+    private IReadOnlyList<LiquidFilterInfo> GetRegisteredFilters()
     {
-        if (_cachedFilters is not null && _cachedTags is not null)
+        var metadata = LoadFilterMetadata();
+        var result = new List<LiquidFilterInfo>();
+
+        foreach (var kvp in _templateOptions.Filters)
         {
-            return (_cachedFilters, _cachedTags);
+            if (metadata.TryGetValue(kvp.Key, out var info))
+            {
+                result.Add(info);
+            }
+            else
+            {
+                result.Add(new LiquidFilterInfo
+                {
+                    Name = kvp.Key,
+                    Description = string.Empty,
+                    Syntax = "{{ value | " + kvp.Key + " }}",
+                    Example = string.Empty,
+                    Category = "Other",
+                    Source = "Unknown",
+                });
+            }
+        }
+
+        return result.AsReadOnly();
+    }
+
+    private Dictionary<string, LiquidFilterInfo> LoadFilterMetadata()
+    {
+        if (_cachedFilterMetadata is not null)
+        {
+            return _cachedFilterMetadata;
         }
 
         lock (_cacheLock)
         {
-            if (_cachedFilters is not null && _cachedTags is not null)
+            if (_cachedFilterMetadata is not null)
             {
-                return (_cachedFilters, _cachedTags);
+                return _cachedFilterMetadata;
             }
 
-            var module = _applicationContext.Application
-                .GetModule("Buzz.OrchardCore.LiquidHelper");
-            var fileInfo = module.GetFileInfo("wwwroot/liquid-manifest.json");
+            var manifest = LoadManifestFromFile();
+            var filters = manifest?.Filters ?? [];
 
-            using var stream = fileInfo.CreateReadStream();
-            var manifest = JsonSerializer.Deserialize<JsonManifest>(stream,
-                new JsonSerializerOptions
-                {
-                    PropertyNameCaseInsensitive = true,
-                });
-
-            _cachedFilters = manifest?.Filters?.AsReadOnly()
-                ?? (IReadOnlyList<LiquidFilterInfo>)[];
+            _cachedFilterMetadata = filters.ToDictionary(f => f.Name, f => f);
             _cachedTags = manifest?.Tags?.AsReadOnly()
                 ?? (IReadOnlyList<LiquidTagInfo>)[];
 
-            return (_cachedFilters, _cachedTags);
+            return _cachedFilterMetadata;
         }
+    }
+
+    private IReadOnlyList<LiquidTagInfo> LoadTags()
+    {
+        if (_cachedTags is not null)
+        {
+            return _cachedTags;
+        }
+
+        // Loading filter metadata also populates _cachedTags
+        LoadFilterMetadata();
+
+        return _cachedTags;
+    }
+
+    private JsonManifest LoadManifestFromFile()
+    {
+        var module = _applicationContext.Application
+            .GetModule("Buzz.OrchardCore.LiquidHelper");
+        var fileInfo = module.GetFileInfo("wwwroot/liquid-manifest.json");
+
+        using var stream = fileInfo.CreateReadStream();
+        return JsonSerializer.Deserialize<JsonManifest>(stream,
+            new JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true,
+            });
     }
 
     private async Task<IReadOnlyList<ContentTypeFieldPath>> GetContentFieldPathsAsync()
