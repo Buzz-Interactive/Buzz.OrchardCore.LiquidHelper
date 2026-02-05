@@ -9,7 +9,7 @@
             const loading = ref(true);
             const error = ref(null);
             const searchQuery = ref('');
-            const activeTab = ref('filters');
+            const activeTab = ref('all');
             const context = ref('template');
             const copyFeedback = ref(null);
 
@@ -59,19 +59,68 @@
                 );
             });
 
-            // Group content fields by content type
-            const groupedFields = computed(() => {
-                const groups = {};
-                for (const field of filteredFields.value) {
-                    if (!groups[field.contentType]) {
-                        groups[field.contentType] = {
-                            displayName: field.contentTypeDisplayName,
-                            fields: [],
-                        };
+            // Unique categories from filters, preserving manifest order
+            const filterCategories = computed(() => {
+                const seen = new Set();
+                const cats = [];
+                for (const f of filters.value) {
+                    if (!seen.has(f.category)) {
+                        seen.add(f.category);
+                        cats.push(f.category);
                     }
-                    groups[field.contentType].fields.push(field);
                 }
-                return groups;
+                return cats;
+            });
+
+            // Unique categories from tags, preserving manifest order
+            const tagCategories = computed(() => {
+                const seen = new Set();
+                const cats = [];
+                for (const t of tags.value) {
+                    if (!seen.has(t.category)) {
+                        seen.add(t.category);
+                        cats.push(t.category);
+                    }
+                }
+                return cats;
+            });
+
+            // Count of search-filtered items per category
+            function categoryCount(type, category) {
+                var source = type === 'filter' ? filteredFilters.value : filteredTags.value;
+                return source.filter(function (x) { return x.category === category; }).length;
+            }
+
+            // Items to display based on activeTab + searchQuery
+            const visibleItems = computed(() => {
+                var tab = activeTab.value;
+                var items = [];
+
+                if (tab === 'all' || tab.startsWith('filter:')) {
+                    var f = filteredFilters.value;
+                    if (tab.startsWith('filter:'))
+                        f = f.filter(function (x) { return x.category === tab.slice(7); });
+                    if (f.length) items.push({ type: 'filters', heading: 'Filters', items: f });
+                }
+
+                if (tab === 'all' || tab.startsWith('tag:')) {
+                    var t = filteredTags.value;
+                    if (tab.startsWith('tag:'))
+                        t = t.filter(function (x) { return x.category === tab.slice(4); });
+                    if (t.length) items.push({ type: 'tags', heading: 'Tags', items: t });
+                }
+
+                if (tab === 'all' || tab === 'fields') {
+                    var cf = filteredFields.value;
+                    if (cf.length) items.push({ type: 'fields', heading: 'Content Fields', items: cf });
+                }
+
+                return items;
+            });
+
+            // Whether the current view has zero visible items
+            const noResults = computed(() => {
+                return visibleItems.value.length === 0;
             });
 
             // Get expression for a content field based on context
@@ -332,7 +381,11 @@
                 filteredFilters: filteredFilters,
                 filteredTags: filteredTags,
                 filteredFields: filteredFields,
-                groupedFields: groupedFields,
+                filterCategories: filterCategories,
+                tagCategories: tagCategories,
+                visibleItems: visibleItems,
+                categoryCount: categoryCount,
+                noResults: noResults,
                 getFieldExpression: getFieldExpression,
                 copyToClipboard: copyToClipboard,
                 insertExpression: insertExpression,
@@ -341,147 +394,153 @@
             };
         },
 
-        template: '\
-            <div>\
-                <div class="d-flex gap-2 mb-3">\
-                    <input type="search"\
-                           class="form-control"\
-                           placeholder="Search filters, tags, fields..."\
-                           v-model="searchQuery" />\
-                    <select class="form-select" style="max-width: 160px"\
-                            v-model="context">\
-                        <option value="template">Template</option>\
-                        <option value="workflow">Workflow</option>\
-                        <option value="widget">Widget</option>\
-                    </select>\
-                </div>\
-                <ul class="nav nav-tabs mb-3">\
-                    <li class="nav-item">\
-                        <button class="nav-link"\
-                                :class="{ active: activeTab === \'filters\' }"\
-                                @click="activeTab = \'filters\'">\
-                            Filters\
-                            <span class="badge bg-secondary ms-1">{{ filteredFilters.length }}</span>\
-                        </button>\
-                    </li>\
-                    <li class="nav-item">\
-                        <button class="nav-link"\
-                                :class="{ active: activeTab === \'tags\' }"\
-                                @click="activeTab = \'tags\'">\
-                            Tags\
-                            <span class="badge bg-secondary ms-1">{{ filteredTags.length }}</span>\
-                        </button>\
-                    </li>\
-                    <li class="nav-item">\
-                        <button class="nav-link"\
-                                :class="{ active: activeTab === \'fields\' }"\
-                                @click="activeTab = \'fields\'">\
-                            Content Fields\
-                            <span class="badge bg-secondary ms-1">{{ filteredFields.length }}</span>\
-                        </button>\
-                    </li>\
-                </ul>\
-                <div v-if="loading" class="text-center py-4">\
-                    <div class="spinner-border spinner-border-sm" role="status">\
-                        <span class="visually-hidden">Loading...</span>\
-                    </div>\
-                    <span class="ms-2">Loading dictionary...</span>\
-                </div>\
-                <div v-else-if="error" class="alert alert-danger">\
-                    {{ error }}\
-                    <button class="btn btn-sm btn-outline-danger ms-2"\
-                            @click="loadDictionary">\
-                        Retry\
-                    </button>\
-                </div>\
-                <div v-else-if="activeTab === \'filters\'">\
-                    <div v-if="filteredFilters.length === 0"\
-                         class="text-muted text-center py-3">\
-                        No filters match your search.\
-                    </div>\
-                    <div v-for="filter in filteredFilters" :key="filter.name"\
-                         class="card mb-2">\
-                        <div class="card-body py-2 px-3">\
-                            <div class="d-flex justify-content-between align-items-start">\
-                                <div>\
-                                    <strong>{{ filter.name }}</strong>\
-                                    <span class="badge bg-light text-dark ms-2">{{ filter.category }}</span>\
-                                    <p class="mb-1 small text-muted">{{ filter.description }}</p>\
-                                    <code class="small">{{ filter.syntax }}</code>\
-                                </div>\
-                                <button class="btn btn-sm btn-outline-primary"\
-                                        @click="copyToClipboard(filter.syntax, filter.name)"\
-                                        :title="copyFeedback === filter.name ? \'Copied!\' : \'Copy\'">\
-                                    {{ copyFeedback === filter.name ? \'Copied!\' : \'Copy\' }}\
-                                </button>\
-                            </div>\
-                        </div>\
-                    </div>\
-                </div>\
-                <div v-else-if="activeTab === \'tags\'">\
-                    <div v-if="filteredTags.length === 0"\
-                         class="text-muted text-center py-3">\
-                        No tags match your search.\
-                    </div>\
-                    <div v-for="tag in filteredTags" :key="tag.name"\
-                         class="card mb-2">\
-                        <div class="card-body py-2 px-3">\
-                            <div class="d-flex justify-content-between align-items-start">\
-                                <div>\
-                                    <strong>{{ tag.name }}</strong>\
-                                    <span class="badge bg-light text-dark ms-2">{{ tag.category }}</span>\
-                                    <span v-if="tag.isBlock" class="badge bg-info ms-1">block</span>\
-                                    <p class="mb-1 small text-muted">{{ tag.description }}</p>\
-                                    <code class="small">{{ tag.syntax }}</code>\
-                                </div>\
-                                <button class="btn btn-sm btn-outline-primary"\
-                                        @click="copyToClipboard(tag.syntax, tag.name)"\
-                                        :title="copyFeedback === tag.name ? \'Copied!\' : \'Copy\'">\
-                                    {{ copyFeedback === tag.name ? \'Copied!\' : \'Copy\' }}\
-                                </button>\
-                            </div>\
-                        </div>\
-                    </div>\
-                </div>\
-                <div v-else-if="activeTab === \'fields\'">\
-                    <div v-if="filteredFields.length === 0"\
-                         class="text-muted text-center py-3">\
-                        No content fields found. Enable fields in Content\
-                        Definition by checking &quot;Include in Liquid Helper&quot;.\
-                    </div>\
-                    <div v-for="(group, typeName) in groupedFields"\
-                         :key="typeName" class="mb-3">\
-                        <h6 class="text-muted">{{ group.displayName }}</h6>\
-                        <div v-for="field in group.fields"\
-                             :key="typeName + field.fieldName + field.propertyName"\
-                             class="card mb-2">\
-                            <div class="card-body py-2 px-3">\
-                                <div class="d-flex justify-content-between align-items-start">\
-                                    <div>\
-                                        <strong>{{ field.fieldDisplayName }}</strong>\
-                                        <span class="badge bg-light text-dark ms-2">{{ field.fieldType }}</span>\
-                                        <p class="mb-1 small text-muted">{{ field.partDisplayName }} &rarr; {{ field.propertyName }}</p>\
-                                        <code class="small">{{ getFieldExpression(field) }}</code>\
-                                    </div>\
-                                    <div class="d-flex gap-1">\
-                                        <button class="btn btn-sm btn-outline-secondary"\
-                                                @click="insertExpression(getFieldExpression(field), typeName + field.fieldName + field.propertyName)"\
-                                                :title="getInsertLabel(typeName + field.fieldName + field.propertyName)">\
-                                            {{ getInsertLabel(typeName + field.fieldName + field.propertyName) }}\
-                                        </button>\
-                                        <button class="btn btn-sm btn-outline-primary"\
-                                                @click="copyToClipboard(getFieldExpression(field), field.fieldName)"\
-                                                :title="copyFeedback === field.fieldName ? \'Copied!\' : \'Copy\'">\
-                                            {{ copyFeedback === field.fieldName ? \'Copied!\' : \'Copy\' }}\
-                                        </button>\
-                                    </div>\
-                                </div>\
-                            </div>\
-                        </div>\
-                    </div>\
-                </div>\
-            </div>\
-        ',
+      template:
+        /* html */
+        `
+            <div>
+                <div class="d-flex align-items-center justify-content-end mb-3">
+                    <label class="form-label mb-0 me-2 small text-muted">Context:</label>
+                    <select class="form-select form-select-sm " style="max-width: 140px" v-model="context">
+                        <option value="template">Template</option>
+                        <option value="workflow">Workflow</option>
+                        <option value="widget">Widget</option>
+                    </select>
+                </div>
+                <div v-if="loading" class="text-center py-4">
+                    <div class="spinner-border spinner-border-sm" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <span class="ms-2">Loading dictionary...</span>
+                </div>
+                <div v-else-if="error" class="alert alert-danger">
+                    {{ error }}
+                    <button class="btn btn-sm btn-outline-danger ms-2"
+                            @click="loadDictionary">
+                        Retry
+                    </button>
+                </div>
+                <div v-else class="row">
+                    <div class="col-sm-3 col-md-3 col-lg-2">
+                        <div class="mb-3">
+                            <input type="search" class="form-control" placeholder="Filter..." v-model="searchQuery">
+                        </div>
+                        <ul class="nav nav-pills flex-column">
+                            <li class="nav-item">
+                                <button class="nav-link" :class="{ active: activeTab === 'all' }"
+                                        @click="activeTab = 'all'">All</button>
+                            </li>
+
+                            <li class="nav-section-heading">Filters</li>
+                            <li class="nav-item" v-for="cat in filterCategories" :key="'fc-' + cat">
+                                <button class="nav-link" :class="{ active: activeTab === 'filter:' + cat }"
+                                        @click="activeTab = 'filter:' + cat">
+                                    {{ cat }} <span class="badge">{{ categoryCount('filter', cat) }}</span>
+                                </button>
+                            </li>
+
+                            <li class="nav-section-heading">Tags</li>
+                            <li class="nav-item" v-for="cat in tagCategories" :key="'tc-' + cat">
+                                <button class="nav-link" :class="{ active: activeTab === 'tag:' + cat }"
+                                        @click="activeTab = 'tag:' + cat">
+                                    {{ cat }} <span class="badge">{{ categoryCount('tag', cat) }}</span>
+                                </button>
+                            </li>
+
+                            <li class="nav-section-heading">Content</li>
+                            <li class="nav-item">
+                                <button class="nav-link" :class="{ active: activeTab === 'fields' }"
+                                        @click="activeTab = 'fields'">
+                                    Fields <span class="badge">{{ filteredFields.length }}</span>
+                                </button>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="col-sm-9 col-md-9 col-lg-10">
+                        <div v-for="section in visibleItems" :key="section.type + section.heading">
+                            <h6 v-if="activeTab === 'all'" class="text-muted mb-2">{{ section.heading }}</h6>
+                            <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-2 mb-3">
+                                <template v-if="section.type === 'filters'">
+                                    <div class="col" v-for="item in section.items" :key="'f-' + item.name">
+                                        <div class="card h-100">
+                                            <div class="card-body py-2 px-3 d-flex flex-column">
+                                                <div class="d-flex align-items-center justify-content-between mb-1">
+                                                    <strong class="lh-card-name">{{ item.name }}</strong>
+                                                    <span class="badge bg-light text-dark ms-2 flex-shrink-0">{{ item.category }}</span>
+                                                </div>
+                                                <p class="lh-card-desc">{{ item.description }}</p>
+                                                <div class="lh-card-footer">
+                                                    <code class="lh-card-code">{{ item.syntax }}</code>
+                                                    <button class="lh-copy-btn" :class="{ copied: copyFeedback === item.name }"
+                                                            title="Copy to clipboard"
+                                                            @click="copyToClipboard(item.syntax, item.name)">
+                                                        <i :class="copyFeedback === item.name ? 'fa-solid fa-check' : 'fa-regular fa-copy'"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </template>
+                                <template v-if="section.type === 'tags'">
+                                    <div class="col" v-for="item in section.items" :key="'t-' + item.name">
+                                        <div class="card h-100">
+                                            <div class="card-body py-2 px-3 d-flex flex-column">
+                                                <div class="d-flex align-items-center justify-content-between mb-1">
+                                                    <strong class="lh-card-name">{{ item.name }}</strong>
+                                                    <div class="d-flex gap-1 flex-shrink-0 ms-2">
+                                                        <span v-if="item.isBlock" class="badge bg-info">block</span>
+                                                        <span class="badge bg-light text-dark">{{ item.category }}</span>
+                                                    </div>
+                                                </div>
+                                                <p class="lh-card-desc">{{ item.description }}</p>
+                                                <div class="lh-card-footer">
+                                                    <code class="lh-card-code">{{ item.syntax }}</code>
+                                                    <button class="lh-copy-btn" :class="{ copied: copyFeedback === item.name }"
+                                                            title="Copy to clipboard"
+                                                            @click="copyToClipboard(item.syntax, item.name)">
+                                                        <i :class="copyFeedback === item.name ? 'fa-solid fa-check' : 'fa-regular fa-copy'"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </template>
+                                <template v-if="section.type === 'fields'">
+                                    <div class="col" v-for="field in section.items"
+                                         :key="'cf-' + field.contentType + field.fieldName + field.propertyName">
+                                        <div class="card h-100">
+                                            <div class="card-body py-2 px-3 d-flex flex-column">
+                                                <div class="d-flex align-items-center justify-content-between mb-1">
+                                                    <strong class="lh-card-name">{{ field.fieldDisplayName }}</strong>
+                                                    <span class="badge bg-light text-dark ms-2 flex-shrink-0">{{ field.fieldType }}</span>
+                                                </div>
+                                                <p class="lh-card-desc">{{ field.partDisplayName }} &rarr; {{ field.propertyName }}</p>
+                                                <div class="lh-card-footer">
+                                                    <code class="lh-card-code">{{ getFieldExpression(field) }}</code>
+                                                    <div class="lh-card-actions">
+                                                        <button class="btn btn-primary lh-insert-btn"
+                                                                @click="insertExpression(getFieldExpression(field), field.contentType + field.fieldName + field.propertyName)">
+                                                            {{ getInsertLabel(field.contentType + field.fieldName + field.propertyName) }}
+                                                        </button>
+                                                        <button class="lh-copy-btn" :class="{ copied: copyFeedback === field.fieldName }"
+                                                                title="Copy to clipboard"
+                                                                @click="copyToClipboard(getFieldExpression(field), field.fieldName)">
+                                                            <i :class="copyFeedback === field.fieldName ? 'fa-solid fa-check' : 'fa-regular fa-copy'"></i>
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                        <div v-if="noResults" class="text-muted text-center py-4">
+                            No items match your search.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `,
     });
 
     function init() {
