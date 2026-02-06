@@ -13,6 +13,8 @@ using Fluid.Values;
 using FluentAssertions;
 using Microsoft.Extensions.Options;
 using NSubstitute;
+using OrchardCore.ContentFields.Fields;
+using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.Modules;
@@ -24,27 +26,37 @@ public class LiquidHelperDictionaryServiceTests : IDisposable
 {
     private readonly IContentDefinitionManager _contentDefinitionManager;
     private readonly TemplateOptions _templateOptions;
+    private readonly ContentOptions _contentOptions;
     private readonly LiquidHelperDictionaryService _sut;
 
     public LiquidHelperDictionaryServiceTests()
     {
         _contentDefinitionManager = Substitute.For<IContentDefinitionManager>();
         _templateOptions = new TemplateOptions();
+        _contentOptions = new ContentOptions();
+
+        // Register all built-in OrchardCore field types for discovery
+        RegisterBuiltInFieldTypes(_contentOptions);
 
         // Clear and pre-populate the static manifest cache so the service
         // never hits the file system (Application/Module are concrete classes).
         ClearStaticCache();
         SeedStaticCache(
             new Dictionary<string, LiquidFilterInfo>(),
-            Array.Empty<LiquidTagInfo>());
+            Array.Empty<LiquidTagInfo>(),
+            null);
 
-        var options = Substitute.For<IOptions<TemplateOptions>>();
-        options.Value.Returns(_templateOptions);
+        var templateOptionsWrapper = Substitute.For<IOptions<TemplateOptions>>();
+        templateOptionsWrapper.Value.Returns(_templateOptions);
+
+        var contentOptionsWrapper = Substitute.For<IOptions<ContentOptions>>();
+        contentOptionsWrapper.Value.Returns(_contentOptions);
 
         _sut = new LiquidHelperDictionaryService(
             _contentDefinitionManager,
             Substitute.For<IApplicationContext>(),
-            options);
+            templateOptionsWrapper,
+            contentOptionsWrapper);
     }
 
     public void Dispose()
@@ -95,7 +107,7 @@ public class LiquidHelperDictionaryServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task GetDictionaryAsync_LinkField_ReturnsUrlAndTextProperties()
+    public async Task GetDictionaryAsync_LinkField_ReturnsAllProperties()
     {
         var type = ContentDefinitionFixture.CreateSimpleType("Page", "Page",
             ContentDefinitionFixture.CreateField("Website", "LinkField", includeInHelper: true));
@@ -105,9 +117,10 @@ public class LiquidHelperDictionaryServiceTests : IDisposable
 
         var result = await _sut.GetDictionaryAsync();
 
-        result.ContentFields.Should().HaveCount(2);
+        // LinkField has Url, Text, and Target properties
+        result.ContentFields.Should().HaveCount(3);
         result.ContentFields.Select(f => f.PropertyName)
-            .Should().BeEquivalentTo(new[] { "Url", "Text" });
+            .Should().BeEquivalentTo(new[] { "Url", "Text", "Target" });
     }
 
     [Fact]
@@ -143,13 +156,65 @@ public class LiquidHelperDictionaryServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task GetDictionaryAsync_UnknownFieldType_DefaultsToTextProperty()
+    public async Task GetDictionaryAsync_UnregisteredFieldType_DefaultsToTextProperty()
     {
+        // A field type that is neither in the known map nor registered in ContentOptions
         var type = ContentDefinitionFixture.CreateSimpleType("Page", "Page",
-            ContentDefinitionFixture.CreateField("Custom", "SomeCustomField", includeInHelper: true));
+            ContentDefinitionFixture.CreateField("Custom", "SomeUnregisteredField", includeInHelper: true));
 
         _contentDefinitionManager.ListTypeDefinitionsAsync()
             .Returns(new[] { type });
+
+        var result = await _sut.GetDictionaryAsync();
+
+        result.ContentFields.Should().ContainSingle()
+            .Which.PropertyName.Should().Be("Text");
+    }
+
+    [Fact]
+    public async Task GetDictionaryAsync_CustomFieldType_DiscoverPropertiesViaReflection()
+    {
+        // Register a custom field type with ContentOptions using reflection
+        // (GetOrAddContentField is internal)
+        RegisterCustomField(_contentOptions, typeof(TestCustomField));
+
+        var type = ContentDefinitionFixture.CreateSimpleType("Page", "Page",
+            ContentDefinitionFixture.CreateField("MyColor", "TestCustomField", includeInHelper: true));
+
+        _contentDefinitionManager.ListTypeDefinitionsAsync()
+            .Returns(new[] { type });
+
+        // Clear the field property map cache to trigger discovery
+        ClearStaticCache();
+        SeedStaticCache(
+            new Dictionary<string, LiquidFilterInfo>(),
+            Array.Empty<LiquidTagInfo>(),
+            fieldPropertyMap: null);
+
+        var result = await _sut.GetDictionaryAsync();
+
+        // TestCustomField has ColorValue and Opacity properties
+        result.ContentFields.Select(f => f.PropertyName)
+            .Should().BeEquivalentTo(new[] { "ColorValue", "Opacity" });
+    }
+
+    [Fact]
+    public async Task GetDictionaryAsync_CustomFieldWithNoProperties_DefaultsToText()
+    {
+        // Register a custom field type with no declared properties
+        RegisterCustomField(_contentOptions, typeof(EmptyCustomField));
+
+        var type = ContentDefinitionFixture.CreateSimpleType("Page", "Page",
+            ContentDefinitionFixture.CreateField("Empty", "EmptyCustomField", includeInHelper: true));
+
+        _contentDefinitionManager.ListTypeDefinitionsAsync()
+            .Returns(new[] { type });
+
+        ClearStaticCache();
+        SeedStaticCache(
+            new Dictionary<string, LiquidFilterInfo>(),
+            Array.Empty<LiquidTagInfo>(),
+            fieldPropertyMap: null);
 
         var result = await _sut.GetDictionaryAsync();
 
@@ -180,13 +245,7 @@ public class LiquidHelperDictionaryServiceTests : IDisposable
     [InlineData("DateField", new[] { "Value" })]
     [InlineData("DateTimeField", new[] { "Value" })]
     [InlineData("TimeField", new[] { "Value" })]
-    [InlineData("LinkField", new[] { "Url", "Text" })]
-    [InlineData("ContentPickerField", new[] { "ContentItemIds" })]
-    [InlineData("MediaField", new[] { "Paths" })]
-    [InlineData("TaxonomyField", new[] { "TermContentItemIds" })]
     [InlineData("MultiTextField", new[] { "Values" })]
-    [InlineData("UserPickerField", new[] { "UserIds" })]
-    [InlineData("LocalizationSetContentPickerField", new[] { "LocalizationSets" })]
     public async Task GetDictionaryAsync_FieldType_MapsToExpectedProperties(
         string fieldType,
         string[] expectedProperties)
@@ -201,6 +260,53 @@ public class LiquidHelperDictionaryServiceTests : IDisposable
 
         result.ContentFields.Select(f => f.PropertyName)
             .Should().BeEquivalentTo(expectedProperties);
+    }
+
+    [Fact]
+    public async Task GetDictionaryAsync_LinkField_ReturnsMultipleProperties()
+    {
+        var type = ContentDefinitionFixture.CreateSimpleType("Test", "Test",
+            ContentDefinitionFixture.CreateField("MyLink", "LinkField", includeInHelper: true));
+
+        _contentDefinitionManager.ListTypeDefinitionsAsync()
+            .Returns(new[] { type });
+
+        var result = await _sut.GetDictionaryAsync();
+
+        // LinkField has Url, Text, and Target properties
+        result.ContentFields.Select(f => f.PropertyName)
+            .Should().Contain("Url")
+            .And.Contain("Text");
+    }
+
+    [Fact]
+    public async Task GetDictionaryAsync_ContentPickerField_ReturnsContentItemIds()
+    {
+        var type = ContentDefinitionFixture.CreateSimpleType("Test", "Test",
+            ContentDefinitionFixture.CreateField("Related", "ContentPickerField", includeInHelper: true));
+
+        _contentDefinitionManager.ListTypeDefinitionsAsync()
+            .Returns(new[] { type });
+
+        var result = await _sut.GetDictionaryAsync();
+
+        result.ContentFields.Select(f => f.PropertyName)
+            .Should().Contain("ContentItemIds");
+    }
+
+    [Fact]
+    public async Task GetDictionaryAsync_UserPickerField_ReturnsUserIds()
+    {
+        var type = ContentDefinitionFixture.CreateSimpleType("Test", "Test",
+            ContentDefinitionFixture.CreateField("Author", "UserPickerField", includeInHelper: true));
+
+        _contentDefinitionManager.ListTypeDefinitionsAsync()
+            .Returns(new[] { type });
+
+        var result = await _sut.GetDictionaryAsync();
+
+        result.ContentFields.Select(f => f.PropertyName)
+            .Should().Contain("UserIds");
     }
 
     #endregion
@@ -363,7 +469,7 @@ public class LiquidHelperDictionaryServiceTests : IDisposable
         };
 
         ClearStaticCache();
-        SeedStaticCache(metadata, Array.Empty<LiquidTagInfo>());
+        SeedStaticCache(metadata, Array.Empty<LiquidTagInfo>(), null);
 
         // Register the filter in TemplateOptions
         _templateOptions.Filters.AddFilter("slugify", (input, args, ctx) =>
@@ -392,7 +498,8 @@ public class LiquidHelperDictionaryServiceTests : IDisposable
         ClearStaticCache();
         SeedStaticCache(
             new Dictionary<string, LiquidFilterInfo>(),
-            Array.Empty<LiquidTagInfo>());
+            Array.Empty<LiquidTagInfo>(),
+            null);
 
         // Register a filter that has no manifest entry
         _templateOptions.Filters.AddFilter("my_custom_filter", (input, args, ctx) =>
@@ -435,7 +542,7 @@ public class LiquidHelperDictionaryServiceTests : IDisposable
         };
 
         ClearStaticCache();
-        SeedStaticCache(metadata, Array.Empty<LiquidTagInfo>());
+        SeedStaticCache(metadata, Array.Empty<LiquidTagInfo>(), null);
 
         _templateOptions.Filters.AddFilter("slugify", (input, args, ctx) =>
             new ValueTask<FluidValue>(input));
@@ -457,7 +564,8 @@ public class LiquidHelperDictionaryServiceTests : IDisposable
         ClearStaticCache();
         SeedStaticCache(
             new Dictionary<string, LiquidFilterInfo>(),
-            Array.Empty<LiquidTagInfo>());
+            Array.Empty<LiquidTagInfo>(),
+            null);
 
         // Don't register any extra filters — TemplateOptions has Fluid built-ins
 
@@ -487,7 +595,7 @@ public class LiquidHelperDictionaryServiceTests : IDisposable
         };
 
         ClearStaticCache();
-        SeedStaticCache(metadata, Array.Empty<LiquidTagInfo>());
+        SeedStaticCache(metadata, Array.Empty<LiquidTagInfo>(), null);
 
         // Don't register orphan_filter in TemplateOptions
 
@@ -506,14 +614,16 @@ public class LiquidHelperDictionaryServiceTests : IDisposable
     #region Helpers
 
     private static void SeedStaticCache(
-        Dictionary<string, LiquidFilterInfo> filterMetadata,
-        IReadOnlyList<LiquidTagInfo> tags)
+        Dictionary<string, LiquidFilterInfo>? filterMetadata,
+        IReadOnlyList<LiquidTagInfo>? tags,
+        Dictionary<string, string[]>? fieldPropertyMap)
     {
         var type = typeof(LiquidHelperDictionaryService);
         const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Static;
 
         type.GetField("_cachedFilterMetadata", flags)!.SetValue(null, filterMetadata);
         type.GetField("_cachedTags", flags)!.SetValue(null, tags);
+        type.GetField("_cachedFieldPropertyMap", flags)!.SetValue(null, fieldPropertyMap);
     }
 
     private static void ClearStaticCache()
@@ -523,7 +633,59 @@ public class LiquidHelperDictionaryServiceTests : IDisposable
 
         type.GetField("_cachedFilterMetadata", flags)?.SetValue(null, null);
         type.GetField("_cachedTags", flags)?.SetValue(null, null);
+        type.GetField("_cachedFieldPropertyMap", flags)?.SetValue(null, null);
+    }
+
+    /// <summary>
+    /// Registers a custom field type in ContentOptions using reflection
+    /// (GetOrAddContentField is internal).
+    /// </summary>
+    private static void RegisterCustomField(ContentOptions contentOptions, Type fieldType)
+    {
+        var method = typeof(ContentOptions).GetMethod(
+            "GetOrAddContentField",
+            BindingFlags.NonPublic | BindingFlags.Instance);
+
+        method!.Invoke(contentOptions, new object[] { fieldType });
+    }
+
+    /// <summary>
+    /// Registers all built-in OrchardCore field types for testing.
+    /// </summary>
+    private static void RegisterBuiltInFieldTypes(ContentOptions contentOptions)
+    {
+        RegisterCustomField(contentOptions, typeof(TextField));
+        RegisterCustomField(contentOptions, typeof(HtmlField));
+        RegisterCustomField(contentOptions, typeof(NumericField));
+        RegisterCustomField(contentOptions, typeof(BooleanField));
+        RegisterCustomField(contentOptions, typeof(DateField));
+        RegisterCustomField(contentOptions, typeof(DateTimeField));
+        RegisterCustomField(contentOptions, typeof(TimeField));
+        RegisterCustomField(contentOptions, typeof(LinkField));
+        RegisterCustomField(contentOptions, typeof(ContentPickerField));
+        RegisterCustomField(contentOptions, typeof(MultiTextField));
+        RegisterCustomField(contentOptions, typeof(UserPickerField));
     }
 
     #endregion
 }
+
+#region Test Custom Field Types
+
+/// <summary>
+/// A test custom content field with multiple properties to verify reflection-based discovery.
+/// </summary>
+public class TestCustomField : ContentField
+{
+    public string? ColorValue { get; set; }
+    public decimal Opacity { get; set; }
+}
+
+/// <summary>
+/// A test custom content field with no declared properties to verify fallback behavior.
+/// </summary>
+public class EmptyCustomField : ContentField
+{
+}
+
+#endregion

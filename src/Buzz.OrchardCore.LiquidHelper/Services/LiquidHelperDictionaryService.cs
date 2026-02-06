@@ -1,10 +1,13 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Buzz.OrchardCore.LiquidHelper.Models;
 using Fluid;
 using Microsoft.Extensions.Options;
+using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.Modules;
@@ -16,37 +19,32 @@ public sealed class LiquidHelperDictionaryService : ILiquidHelperDictionaryServi
     private readonly IContentDefinitionManager _contentDefinitionManager;
     private readonly IApplicationContext _applicationContext;
     private readonly TemplateOptions _templateOptions;
+    private readonly ContentOptions _contentOptions;
 
     private static Dictionary<string, LiquidFilterInfo> _cachedFilterMetadata;
     private static IReadOnlyList<LiquidTagInfo> _cachedTags;
+    private static Dictionary<string, string[]> _cachedFieldPropertyMap;
     private static readonly object _cacheLock = new();
 
-    private static readonly Dictionary<string, string[]> FieldPropertyMap = new()
+    /// <summary>
+    /// Property names to exclude when discovering field properties via reflection.
+    /// These are inherited from ContentField or ContentElement base classes.
+    /// </summary>
+    private static readonly HashSet<string> ExcludedPropertyNames = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["TextField"] = ["Text"],
-        ["HtmlField"] = ["Html"],
-        ["NumericField"] = ["Value"],
-        ["BooleanField"] = ["Value"],
-        ["DateField"] = ["Value"],
-        ["DateTimeField"] = ["Value"],
-        ["TimeField"] = ["Value"],
-        ["LinkField"] = ["Url", "Text"],
-        ["ContentPickerField"] = ["ContentItemIds"],
-        ["MediaField"] = ["Paths"],
-        ["TaxonomyField"] = ["TermContentItemIds"],
-        ["MultiTextField"] = ["Values"],
-        ["UserPickerField"] = ["UserIds"],
-        ["LocalizationSetContentPickerField"] = ["LocalizationSets"],
+        "ContentItem",
     };
 
     public LiquidHelperDictionaryService(
         IContentDefinitionManager contentDefinitionManager,
         IApplicationContext applicationContext,
-        IOptions<TemplateOptions> templateOptions)
+        IOptions<TemplateOptions> templateOptions,
+        IOptions<ContentOptions> contentOptions)
     {
         _contentDefinitionManager = contentDefinitionManager;
         _applicationContext = applicationContext;
         _templateOptions = templateOptions.Value;
+        _contentOptions = contentOptions.Value;
     }
 
     public async Task<LiquidHelperApiResponse> GetDictionaryAsync()
@@ -147,6 +145,7 @@ public sealed class LiquidHelperDictionaryService : ILiquidHelperDictionaryServi
     {
         var result = new List<ContentTypeFieldPath>();
         var types = await _contentDefinitionManager.ListTypeDefinitionsAsync();
+        var fieldPropertyMap = GetFieldPropertyMap();
 
         foreach (var type in types)
         {
@@ -163,8 +162,10 @@ public sealed class LiquidHelperDictionaryService : ILiquidHelperDictionaryServi
 
                     var fieldTypeName = field.FieldDefinition.Name;
 
-                    if (!FieldPropertyMap.TryGetValue(fieldTypeName, out var properties))
+                    if (!fieldPropertyMap.TryGetValue(fieldTypeName, out var properties))
                     {
+                        // Fallback for fields not in the map (shouldn't happen with dynamic discovery,
+                        // but provides a safe default for edge cases)
                         properties = ["Text"];
                     }
 
@@ -191,6 +192,54 @@ public sealed class LiquidHelperDictionaryService : ILiquidHelperDictionaryServi
         }
 
         return result.AsReadOnly();
+    }
+
+    /// <summary>
+    /// Builds a map of field type names to their accessible property names
+    /// by reflecting over all registered content field types.
+    /// </summary>
+    private Dictionary<string, string[]> GetFieldPropertyMap()
+    {
+        if (_cachedFieldPropertyMap is not null)
+        {
+            return _cachedFieldPropertyMap;
+        }
+
+        lock (_cacheLock)
+        {
+            if (_cachedFieldPropertyMap is not null)
+            {
+                return _cachedFieldPropertyMap;
+            }
+
+            var map = new Dictionary<string, string[]>();
+
+            foreach (var fieldOption in _contentOptions.ContentFieldOptions)
+            {
+                var fieldTypeName = fieldOption.Type.Name;
+                var properties = DiscoverFieldProperties(fieldOption.Type);
+                map[fieldTypeName] = properties;
+            }
+
+            _cachedFieldPropertyMap = map;
+            return _cachedFieldPropertyMap;
+        }
+    }
+
+    /// <summary>
+    /// Uses reflection to discover public instance properties on a ContentField type
+    /// that are likely to be useful in Liquid templates.
+    /// </summary>
+    private static string[] DiscoverFieldProperties(Type fieldType)
+    {
+        var properties = fieldType
+            .GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+            .Where(p => p.CanRead && !ExcludedPropertyNames.Contains(p.Name))
+            .Select(p => p.Name)
+            .ToArray();
+
+        // If no properties found on the declared type, fall back to "Text"
+        return properties.Length > 0 ? properties : ["Text"];
     }
 
     private sealed class JsonManifest
