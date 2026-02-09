@@ -4,22 +4,19 @@ using Microsoft.Extensions.Hosting;
 
 namespace Buzz.OrchardCore.LiquidHelper.Sample.Web;
 
-public class Startup
+public class Startup(IHostEnvironment env)
 {
-    private readonly IHostEnvironment _env;
-
-    public Startup(IHostEnvironment env)
-    {
-        _env = env;
-    }
-
     public void ConfigureServices(IServiceCollection services)
     {
         var builder = services.AddOrchardCms();
-        if (_env.IsDevelopment())
+        if (env.IsDevelopment())
         {
             builder.AddSetupFeatures("OrchardCore.AutoSetup");
         }
+
+        // Note: The SampleLiquidHelperProvider is registered in LiquidHelperStartup.cs
+        // using [RequireFeatures("Buzz.OrchardCore.LiquidHelper")] so it only loads
+        // when the Liquid Helper module is enabled.
     }
 
     public void Configure(IApplicationBuilder app, IHostEnvironment env)
