@@ -1,0 +1,23 @@
+trigger:
+  branches:
+    include:
+      - develop
+  tags:
+    include:
+      - '*'
+
+variables:
+  buildConfiguration: 'Release'
+
+stages:
+  - stage: Test
+    displayName: 'Build & Pack'
+    jobs:
+      - template: jobs/test.yml
+
+  - stage: Publish
+    displayName: 'Publish to NuGet'
+    dependsOn: Test
+    condition: startsWith(variables['Build.SourceBranch'], 'refs/tags/')
+    jobs:
+      - template: jobs/publish.yml

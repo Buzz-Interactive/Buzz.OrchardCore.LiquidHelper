@@ -1,0 +1,53 @@
+jobs:
+  - job: BuildAndPack
+    displayName: 'Build and Pack'
+    pool:
+      vmImage: 'windows-latest'
+
+    steps:
+      - checkout: self
+        fetchDepth: 0
+
+      - task: gitversion/setup@0
+        displayName: 'Install GitVersion'
+        inputs:
+          versionSpec: '5.x'
+
+      - task: gitversion/execute@0
+        displayName: 'Determine Version'
+
+      - task: NuGetToolInstaller@1
+        displayName: 'Install NuGet'
+
+      - task: NuGetCommand@2
+        displayName: 'Restore NuGet Packages'
+        inputs:
+          command: 'restore'
+          restoreSolution: '**/*.sln'
+          feedsToUse: 'config'
+          nugetConfigPath: 'NuGet.config'
+
+      - task: DotNetCoreCLI@2
+        displayName: 'Build Solution'
+        inputs:
+          command: 'build'
+          projects: '**/*.sln'
+          arguments: '--configuration $(buildConfiguration) --no-restore'
+
+      - task: DotNetCoreCLI@2
+        displayName: 'Pack NuGet Packages'
+        inputs:
+          command: 'pack'
+          packagesToPack: 'src/**/*.csproj'
+          configuration: '$(buildConfiguration)'
+          nobuild: true
+          versioningScheme: 'byEnvVar'
+          versionEnvVar: 'GitVersion.NuGetVersion'
+          outputDir: '$(Build.ArtifactStagingDirectory)/packages'
+
+      - task: PublishBuildArtifacts@1
+        displayName: 'Publish NuGet Artifacts'
+        inputs:
+          PathtoPublish: '$(Build.ArtifactStagingDirectory)/packages'
+          ArtifactName: 'packages'
+          publishLocation: 'Container'

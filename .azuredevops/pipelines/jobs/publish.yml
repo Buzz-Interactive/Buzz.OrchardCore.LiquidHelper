@@ -1,0 +1,24 @@
+jobs:
+  - job: PublishToNuGet
+    displayName: 'Publish to Buzz NuGet Feed'
+    pool:
+      vmImage: 'windows-latest'
+
+    steps:
+      - checkout: none
+
+      - task: DownloadBuildArtifacts@1
+        displayName: 'Download NuGet Packages'
+        inputs:
+          buildType: 'current'
+          downloadType: 'single'
+          artifactName: 'packages'
+          downloadPath: '$(System.ArtifactsDirectory)'
+
+      - task: NuGetCommand@2
+        displayName: 'Push to Buzz NuGet Feed'
+        inputs:
+          command: 'push'
+          packagesToPush: '$(System.ArtifactsDirectory)/packages/*.nupkg'
+          nuGetFeedType: 'internal'
+          publishVstsFeed: '4184b28a-0714-49e7-8496-5131f7896477'

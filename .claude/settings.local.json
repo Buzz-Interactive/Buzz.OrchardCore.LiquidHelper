@@ -18,7 +18,8 @@
       "Bash(dotnet add package:*)",
       "Bash(dotnet msbuild:*)",
       "Bash(ls:*)",
-      "Bash(dotnet script:*)"
+      "Bash(dotnet script:*)",
+      "Bash(dotnet pack:*)"
     ]
   }
 }
