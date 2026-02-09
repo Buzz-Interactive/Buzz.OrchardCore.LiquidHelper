@@ -11,6 +11,8 @@ using Buzz.OrchardCore.LiquidHelper.Tests.Fixtures;
 using Fluid;
 using Fluid.Values;
 using FluentAssertions;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NSubstitute;
 using OrchardCore.ContentFields.Fields;
@@ -56,7 +58,9 @@ public class LiquidHelperDictionaryServiceTests : IDisposable
             _contentDefinitionManager,
             Substitute.For<IApplicationContext>(),
             templateOptionsWrapper,
-            contentOptionsWrapper);
+            contentOptionsWrapper,
+            Array.Empty<ILiquidHelperItemProvider>(),
+            NullLogger<LiquidHelperDictionaryService>.Instance);
     }
 
     public void Dispose()
@@ -348,7 +352,7 @@ public class LiquidHelperDictionaryServiceTests : IDisposable
     #region API Response Shape Tests
 
     [Fact]
-    public async Task GetDictionaryAsync_ReturnsAllThreeCollections()
+    public async Task GetDictionaryAsync_ReturnsAllCollections()
     {
         _contentDefinitionManager.ListTypeDefinitionsAsync()
             .Returns(Array.Empty<ContentTypeDefinition>());
@@ -359,6 +363,8 @@ public class LiquidHelperDictionaryServiceTests : IDisposable
         result.Filters.Should().NotBeNull();
         result.Tags.Should().NotBeNull();
         result.ContentFields.Should().NotBeNull();
+        result.ExtensionItems.Should().NotBeNull();
+        result.ExtensionCategories.Should().NotBeNull();
     }
 
     [Fact]
@@ -382,6 +388,8 @@ public class LiquidHelperDictionaryServiceTests : IDisposable
         root.TryGetProperty("filters", out _).Should().BeTrue();
         root.TryGetProperty("tags", out _).Should().BeTrue();
         root.TryGetProperty("contentFields", out _).Should().BeTrue();
+        root.TryGetProperty("extensionItems", out _).Should().BeTrue();
+        root.TryGetProperty("extensionCategories", out _).Should().BeTrue();
 
         var fields = root.GetProperty("contentFields");
         fields.GetArrayLength().Should().Be(1);
@@ -611,6 +619,138 @@ public class LiquidHelperDictionaryServiceTests : IDisposable
 
     #endregion
 
+    #region Extension Provider Tests
+
+    [Fact]
+    public async Task GetDictionaryAsync_WithProviders_ReturnsExtensionItems()
+    {
+        var provider = new TestLiquidHelperProvider(
+            "Test Category",
+            parentCategory: null,
+            order: 10,
+            new List<LiquidHelperItem>
+            {
+                new()
+                {
+                    Name = "TestItem",
+                    DisplayName = "Test Item",
+                    Description = "A test item",
+                    Syntax = "{{ test }}",
+                    Category = "Test Category",
+                    Subcategory = "Group A",
+                    Badge = "Info",
+                },
+            });
+
+        var sut = CreateServiceWithProviders(provider);
+
+        _contentDefinitionManager.ListTypeDefinitionsAsync()
+            .Returns(Array.Empty<ContentTypeDefinition>());
+
+        var result = await sut.GetDictionaryAsync();
+
+        result.ExtensionItems.Should().ContainSingle()
+            .Which.Should().BeEquivalentTo(new
+            {
+                Name = "TestItem",
+                DisplayName = "Test Item",
+                Category = "Test Category",
+                Subcategory = "Group A",
+            });
+
+        result.ExtensionCategories.Should().ContainSingle()
+            .Which.Should().BeEquivalentTo(new
+            {
+                Name = "Test Category",
+                ParentCategory = (string?)null,
+                Order = 10,
+                ItemCount = 1,
+            });
+    }
+
+    [Fact]
+    public async Task GetDictionaryAsync_MultipleProviders_AggregatesItems()
+    {
+        var provider1 = new TestLiquidHelperProvider(
+            "Category A", null, 10,
+            new List<LiquidHelperItem>
+            {
+                new() { Name = "Item1", Category = "Category A" },
+            });
+
+        var provider2 = new TestLiquidHelperProvider(
+            "Category B", null, 20,
+            new List<LiquidHelperItem>
+            {
+                new() { Name = "Item2", Category = "Category B" },
+                new() { Name = "Item3", Category = "Category B" },
+            });
+
+        var sut = CreateServiceWithProviders(provider1, provider2);
+
+        _contentDefinitionManager.ListTypeDefinitionsAsync()
+            .Returns(Array.Empty<ContentTypeDefinition>());
+
+        var result = await sut.GetDictionaryAsync();
+
+        result.ExtensionItems.Should().HaveCount(3);
+        result.ExtensionCategories.Should().HaveCount(2);
+        result.ExtensionCategories.Should().BeInAscendingOrder(c => c.Order);
+    }
+
+    [Fact]
+    public async Task GetDictionaryAsync_ProviderWithParentCategory_TracksHierarchy()
+    {
+        var provider = new TestLiquidHelperProvider(
+            "Forms", "Content", 100,
+            new List<LiquidHelperItem>
+            {
+                new() { Name = "FormField", Category = "Forms" },
+            });
+
+        var sut = CreateServiceWithProviders(provider);
+
+        _contentDefinitionManager.ListTypeDefinitionsAsync()
+            .Returns(Array.Empty<ContentTypeDefinition>());
+
+        var result = await sut.GetDictionaryAsync();
+
+        result.ExtensionCategories.Should().ContainSingle()
+            .Which.ParentCategory.Should().Be("Content");
+    }
+
+    [Fact]
+    public async Task GetDictionaryAsync_NoProviders_ReturnsEmptyExtensions()
+    {
+        _contentDefinitionManager.ListTypeDefinitionsAsync()
+            .Returns(Array.Empty<ContentTypeDefinition>());
+
+        var result = await _sut.GetDictionaryAsync();
+
+        result.ExtensionItems.Should().BeEmpty();
+        result.ExtensionCategories.Should().BeEmpty();
+    }
+
+    private LiquidHelperDictionaryService CreateServiceWithProviders(
+        params ILiquidHelperItemProvider[] providers)
+    {
+        var templateOptionsWrapper = Substitute.For<IOptions<TemplateOptions>>();
+        templateOptionsWrapper.Value.Returns(_templateOptions);
+
+        var contentOptionsWrapper = Substitute.For<IOptions<ContentOptions>>();
+        contentOptionsWrapper.Value.Returns(_contentOptions);
+
+        return new LiquidHelperDictionaryService(
+            _contentDefinitionManager,
+            Substitute.For<IApplicationContext>(),
+            templateOptionsWrapper,
+            contentOptionsWrapper,
+            providers,
+            NullLogger<LiquidHelperDictionaryService>.Instance);
+    }
+
+    #endregion
+
     #region Helpers
 
     private static void SeedStaticCache(
@@ -686,6 +826,40 @@ public class TestCustomField : ContentField
 /// </summary>
 public class EmptyCustomField : ContentField
 {
+}
+
+#endregion
+
+#region Test Liquid Helper Provider
+
+/// <summary>
+/// A test implementation of ILiquidHelperItemProvider for unit testing.
+/// </summary>
+public class TestLiquidHelperProvider : ILiquidHelperItemProvider
+{
+    private readonly string _category;
+    private readonly string? _parentCategory;
+    private readonly int _order;
+    private readonly IReadOnlyList<LiquidHelperItem> _items;
+
+    public TestLiquidHelperProvider(
+        string category,
+        string? parentCategory,
+        int order,
+        IReadOnlyList<LiquidHelperItem> items)
+    {
+        _category = category;
+        _parentCategory = parentCategory;
+        _order = order;
+        _items = items;
+    }
+
+    public string Category => _category;
+    public string ParentCategory => _parentCategory!;
+    public int Order => _order;
+
+    public Task<IReadOnlyList<LiquidHelperItem>> GetItemsAsync()
+        => Task.FromResult(_items);
 }
 
 #endregion

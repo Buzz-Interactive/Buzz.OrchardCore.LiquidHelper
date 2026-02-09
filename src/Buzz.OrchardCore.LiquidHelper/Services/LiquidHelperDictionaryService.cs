@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using Buzz.OrchardCore.LiquidHelper.Models;
 using Fluid;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
@@ -20,6 +21,8 @@ public sealed class LiquidHelperDictionaryService : ILiquidHelperDictionaryServi
     private readonly IApplicationContext _applicationContext;
     private readonly TemplateOptions _templateOptions;
     private readonly ContentOptions _contentOptions;
+    private readonly IEnumerable<ILiquidHelperItemProvider> _itemProviders;
+    private readonly ILogger<LiquidHelperDictionaryService> _logger;
 
     private static Dictionary<string, LiquidFilterInfo> _cachedFilterMetadata;
     private static IReadOnlyList<LiquidTagInfo> _cachedTags;
@@ -39,12 +42,16 @@ public sealed class LiquidHelperDictionaryService : ILiquidHelperDictionaryServi
         IContentDefinitionManager contentDefinitionManager,
         IApplicationContext applicationContext,
         IOptions<TemplateOptions> templateOptions,
-        IOptions<ContentOptions> contentOptions)
+        IOptions<ContentOptions> contentOptions,
+        IEnumerable<ILiquidHelperItemProvider> itemProviders,
+        ILogger<LiquidHelperDictionaryService> logger)
     {
         _contentDefinitionManager = contentDefinitionManager;
         _applicationContext = applicationContext;
         _templateOptions = templateOptions.Value;
         _contentOptions = contentOptions.Value;
+        _itemProviders = itemProviders;
+        _logger = logger;
     }
 
     public async Task<LiquidHelperApiResponse> GetDictionaryAsync()
@@ -52,12 +59,15 @@ public sealed class LiquidHelperDictionaryService : ILiquidHelperDictionaryServi
         var filters = GetRegisteredFilters();
         var tags = LoadTags();
         var contentFields = await GetContentFieldPathsAsync();
+        var (extensionItems, extensionCategories) = await GetExtensionItemsAsync();
 
         return new LiquidHelperApiResponse
         {
             Filters = filters,
             Tags = tags,
             ContentFields = contentFields,
+            ExtensionItems = extensionItems,
+            ExtensionCategories = extensionCategories,
         };
     }
 
@@ -240,6 +250,54 @@ public sealed class LiquidHelperDictionaryService : ILiquidHelperDictionaryServi
 
         // If no properties found on the declared type, fall back to "Text"
         return properties.Length > 0 ? properties : ["Text"];
+    }
+
+    /// <summary>
+    /// Collects items from all registered ILiquidHelperItemProvider implementations.
+    /// </summary>
+    private async Task<(IReadOnlyList<LiquidHelperItem>, IReadOnlyList<ExtensionCategory>)> GetExtensionItemsAsync()
+    {
+        var allItems = new List<LiquidHelperItem>();
+        var categoryMap = new Dictionary<string, ExtensionCategory>();
+
+        foreach (var provider in _itemProviders.OrderBy(p => p.Order))
+        {
+            try
+            {
+                var items = await provider.GetItemsAsync();
+                allItems.AddRange(items);
+
+                // Track category info from this provider
+                if (!categoryMap.ContainsKey(provider.Category))
+                {
+                    categoryMap[provider.Category] = new ExtensionCategory
+                    {
+                        Name = provider.Category,
+                        ParentCategory = provider.ParentCategory,
+                        Order = provider.Order,
+                        ItemCount = 0,
+                    };
+                }
+
+                categoryMap[provider.Category].ItemCount += items.Count;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Error getting items from provider {ProviderType} for category {Category}",
+                    provider.GetType().FullName,
+                    provider.Category);
+            }
+        }
+
+        var categories = categoryMap.Values
+            .OrderBy(c => c.Order)
+            .ThenBy(c => c.Name)
+            .ToList()
+            .AsReadOnly();
+
+        return (allItems.AsReadOnly(), categories);
     }
 
     private sealed class JsonManifest

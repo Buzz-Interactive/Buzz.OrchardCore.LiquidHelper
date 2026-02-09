@@ -192,29 +192,37 @@ The `[RequireFeatures]` attribute ensures:
 
 ### UI Result
 
-With the above implementation, the modal sidebar would show:
+With the above implementation, the modal sidebar would show extension categories as section headers with subcategories as nav items:
 
 ```
-Extensions
-  └─ Forms (4)
+All
+
+Filters
+  String (12)
+  Array (8)
+  ...
+
+Tags
+  Control (5)
+  Content (8)
+  ...
+
+Content
+  Fields (24)
+
+Forms                    ← Your extension category as a header
+  Contact Form (2)       ← Subcategories as nav items
+  Newsletter (1)
 ```
 
-And the content area would display:
+Clicking "Contact Form" displays just those items:
 
 ```
-Contact Form (2)
 ┌─────────────────────────────────────┐  ┌─────────────────────────────────────┐
 │ Email                    [Email]    │  │ Message                [TextArea]   │
 │ Email field from 'Contact Form'     │  │ Message field from 'Contact Form'  │
 │ {{ Request.Form["Email"] }}         │  │ {{ Request.Form["Message"] }}       │
 └─────────────────────────────────────┘  └─────────────────────────────────────┘
-
-Newsletter (1)
-┌─────────────────────────────────────┐
-│ Email                    [Email]    │
-│ Email field from 'Newsletter'       │
-│ {{ Request.Form["Email"] }}         │
-└─────────────────────────────────────┘
 ```
 
 ---

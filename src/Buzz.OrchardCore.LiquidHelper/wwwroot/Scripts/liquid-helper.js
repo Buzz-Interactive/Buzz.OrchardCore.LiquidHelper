@@ -26,6 +26,8 @@
             const filters = ref([]);
             const tags = ref([]);
             const contentFields = ref([]);
+            const extensionItems = ref([]);
+            const extensionCategories = ref([]);
 
             // Computed: filtered items
             // Sort OC-sourced items before Fluid items
@@ -75,6 +77,53 @@
                     f.contentTypeDisplayName.toLowerCase().includes(q)
                 );
             });
+
+            const filteredExtensionItems = computed(() => {
+                var list = extensionItems.value;
+                if (searchQuery.value) {
+                    const q = searchQuery.value.toLowerCase();
+                    list = list.filter(item =>
+                        item.name.toLowerCase().includes(q) ||
+                        (item.displayName && item.displayName.toLowerCase().includes(q)) ||
+                        (item.description && item.description.toLowerCase().includes(q)) ||
+                        item.category.toLowerCase().includes(q) ||
+                        (item.subcategory && item.subcategory.toLowerCase().includes(q))
+                    );
+                }
+                return list;
+            });
+
+            // Get items for a specific extension category
+            function extensionCategoryItems(category) {
+                return filteredExtensionItems.value.filter(item => item.category === category);
+            }
+
+            // Get count for extension category
+            function extensionCategoryCount(category) {
+                return extensionCategoryItems(category).length;
+            }
+
+            // Get unique subcategories within an extension category
+            function extensionSubcategories(category) {
+                var items = extensionCategoryItems(category);
+                var seen = new Set();
+                var subs = [];
+                for (var item of items) {
+                    var sub = item.subcategory || '';
+                    if (!seen.has(sub)) {
+                        seen.add(sub);
+                        subs.push(sub);
+                    }
+                }
+                return subs;
+            }
+
+            // Get items within a subcategory of an extension category
+            function extensionSubcategoryItems(category, subcategory) {
+                return extensionCategoryItems(category).filter(item =>
+                    (item.subcategory || '') === subcategory
+                );
+            }
 
             // Unique categories from filters, preserving manifest order
             const filterCategories = computed(() => {
@@ -130,6 +179,48 @@
                 if (tab === 'all' || tab === 'fields') {
                     var cf = filteredFields.value;
                     if (cf.length) items.push({ type: 'fields', heading: 'Content Fields', items: cf });
+                }
+
+                // Extension categories
+                if (tab === 'all') {
+                    for (var cat of extensionCategories.value) {
+                        var extItems = extensionCategoryItems(cat.name);
+                        if (extItems.length) {
+                            items.push({
+                                type: 'extension',
+                                heading: cat.name,
+                                category: cat.name,
+                                items: extItems,
+                            });
+                        }
+                    }
+                } else if (tab.startsWith('ext:')) {
+                    // Parse tab format: 'ext:Category' or 'ext:Category:Subcategory'
+                    var extParts = tab.slice(4).split(':');
+                    var catName = extParts[0];
+                    var subName = extParts.length > 1 ? extParts.slice(1).join(':') : null;
+
+                    var extItems;
+                    var heading;
+                    if (subName !== null) {
+                        // Show specific subcategory
+                        extItems = extensionSubcategoryItems(catName, subName);
+                        heading = subName || catName;
+                    } else {
+                        // Show all items in category
+                        extItems = extensionCategoryItems(catName);
+                        heading = catName;
+                    }
+
+                    if (extItems.length) {
+                        items.push({
+                            type: 'extension',
+                            heading: heading,
+                            category: catName,
+                            subcategory: subName,
+                            items: extItems,
+                        });
+                    }
                 }
 
                 return items;
@@ -358,6 +449,8 @@
                     filters.value = data.filters || [];
                     tags.value = data.tags || [];
                     contentFields.value = data.contentFields || [];
+                    extensionItems.value = data.extensionItems || [];
+                    extensionCategories.value = data.extensionCategories || [];
                 } catch (err) {
                     error.value = err.message;
                 } finally {
@@ -406,10 +499,15 @@
                 filteredFilters: filteredFilters,
                 filteredTags: filteredTags,
                 filteredFields: filteredFields,
+                filteredExtensionItems: filteredExtensionItems,
                 filterCategories: filterCategories,
                 tagCategories: tagCategories,
+                extensionCategories: extensionCategories,
                 visibleItems: visibleItems,
                 categoryCount: categoryCount,
+                extensionCategoryCount: extensionCategoryCount,
+                extensionSubcategories: extensionSubcategories,
+                extensionSubcategoryItems: extensionSubcategoryItems,
                 noResults: noResults,
                 getFieldExpression: getFieldExpression,
                 copyToClipboard: copyToClipboard,
@@ -488,6 +586,22 @@
                                     Fields <span class="badge">{{ filteredFields.length }}</span>
                                 </button>
                             </li>
+
+                            <template v-for="cat in extensionCategories" :key="'ext-header-' + cat.name">
+                                <li class="nav-section-heading">{{ cat.name }}</li>
+                                <li class="nav-item" v-for="sub in extensionSubcategories(cat.name)" :key="'ext-' + cat.name + '-' + sub">
+                                    <button class="nav-link" :class="{ active: activeTab === 'ext:' + cat.name + ':' + sub }"
+                                            @click="activeTab = 'ext:' + cat.name + ':' + sub">
+                                        {{ sub || '(No group)' }} <span class="badge">{{ extensionSubcategoryItems(cat.name, sub).length }}</span>
+                                    </button>
+                                </li>
+                                <li class="nav-item" v-if="extensionSubcategories(cat.name).length === 0">
+                                    <button class="nav-link" :class="{ active: activeTab === 'ext:' + cat.name }"
+                                            @click="activeTab = 'ext:' + cat.name">
+                                        All <span class="badge">{{ extensionCategoryCount(cat.name) }}</span>
+                                    </button>
+                                </li>
+                            </template>
                         </ul>
                     </div>
                     <div class="col-sm-9 col-md-9 col-lg-10">
@@ -567,6 +681,65 @@
                                             </div>
                                         </div>
                                     </div>
+                                </template>
+                                <template v-if="section.type === 'extension'">
+                                    <!-- When viewing a specific subcategory, render items directly -->
+                                    <template v-if="section.subcategory !== undefined">
+                                        <div class="col" v-for="item in section.items"
+                                             :key="'ext-' + item.category + '-' + item.name">
+                                            <div class="card h-100">
+                                                <div class="card-body py-2 px-3 d-flex flex-column">
+                                                    <div class="d-flex align-items-center mb-1">
+                                                        <strong class="lh-card-name">{{ item.displayName || item.name }}</strong>
+                                                        <span v-if="item.badge" class="badge ms-auto" :class="item.badgeClass || 'bg-info'">{{ item.badge }}</span>
+                                                        <button class="lh-copy-btn ms-2" :class="{ copied: copyFeedback === item.name }"
+                                                                title="Copy to clipboard"
+                                                                @click="copyToClipboard(item.syntax, item.name)">
+                                                            <i :class="copyFeedback === item.name ? 'fa-solid fa-check' : 'fa-regular fa-copy'"></i>
+                                                        </button>
+                                                    </div>
+                                                    <p v-if="item.description" class="lh-card-desc">{{ item.description }}</p>
+                                                    <div class="lh-card-footer">
+                                                        <code class="lh-card-code">{{ item.syntax }}</code>
+                                                        <button class="btn btn-primary lh-insert-btn ms-auto"
+                                                                @click="insertExpression(item.syntax, 'ext-' + item.category + item.name)">
+                                                            {{ getInsertLabel('ext-' + item.category + item.name) }}
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </template>
+                                    <!-- When viewing whole category (e.g., from "All"), show subcategory headers -->
+                                    <template v-else v-for="subcategory in extensionSubcategories(section.category)" :key="'sub-' + section.category + '-' + subcategory">
+                                        <div class="col-12" v-if="subcategory">
+                                            <h6 class="text-muted mt-2 mb-1">{{ subcategory }} <span class="badge bg-secondary">{{ extensionSubcategoryItems(section.category, subcategory).length }}</span></h6>
+                                        </div>
+                                        <div class="col" v-for="item in extensionSubcategoryItems(section.category, subcategory)"
+                                             :key="'ext-' + item.category + '-' + item.name + '-' + subcategory">
+                                            <div class="card h-100">
+                                                <div class="card-body py-2 px-3 d-flex flex-column">
+                                                    <div class="d-flex align-items-center mb-1">
+                                                        <strong class="lh-card-name">{{ item.displayName || item.name }}</strong>
+                                                        <span v-if="item.badge" class="badge ms-auto" :class="item.badgeClass || 'bg-info'">{{ item.badge }}</span>
+                                                        <button class="lh-copy-btn ms-2" :class="{ copied: copyFeedback === item.name }"
+                                                                title="Copy to clipboard"
+                                                                @click="copyToClipboard(item.syntax, item.name)">
+                                                            <i :class="copyFeedback === item.name ? 'fa-solid fa-check' : 'fa-regular fa-copy'"></i>
+                                                        </button>
+                                                    </div>
+                                                    <p v-if="item.description" class="lh-card-desc">{{ item.description }}</p>
+                                                    <div class="lh-card-footer">
+                                                        <code class="lh-card-code">{{ item.syntax }}</code>
+                                                        <button class="btn btn-primary lh-insert-btn ms-auto"
+                                                                @click="insertExpression(item.syntax, 'ext-' + item.category + item.name)">
+                                                            {{ getInsertLabel('ext-' + item.category + item.name) }}
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </template>
                                 </template>
                             </div>
                         </div>
