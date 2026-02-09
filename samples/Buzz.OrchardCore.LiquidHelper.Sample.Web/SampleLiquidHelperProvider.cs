@@ -11,10 +11,9 @@ namespace Buzz.OrchardCore.LiquidHelper.Sample.Web;
 
 /// <summary>
 /// Sample provider demonstrating how to query content items and add them to the Liquid Helper.
-/// This shows the pattern that would be used in Buzz.OrchardCore.Forms.
 /// </summary>
 /// <remarks>
-/// In a real Forms module, you would:
+/// In a real module with form content types, you would:
 /// 1. Query all published Form content items
 /// 2. For each form, enumerate its fields from BagPart
 /// 3. Generate LiquidHelperItems for each field

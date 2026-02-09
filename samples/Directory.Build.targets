@@ -3,7 +3,4 @@
         <PackageReference Update="OrchardCore.Application.Cms.Targets" Version="$(OrchardCoreVersion)" />
         <PackageReference Update="OrchardCore.Logging.NLog" Version="$(OrchardCoreVersion)" />
     </ItemGroup>
-    <ItemGroup>
-      <PackageReference Update="Buzz.OrchardCore.Forms" Version="1.2.1" />
-    </ItemGroup>
 </Project>
