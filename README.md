@@ -19,16 +19,32 @@ Enable the feature in OrchardCore admin: **Configuration → Features → Buzz L
 
 ## Usage
 
-Once enabled, a **Liquid** button appears in the admin toolbar. Click it to open the reference modal.
+Once enabled, a **Liquid** button appears in the admin toolbar. Click it to open the reference modal containing all registered filters, tags, and content field paths organised by category.
+
+![Liquid Helper modal](docs/helper.png)
+
+### Settings
+
+Configure which sections appear in the modal and toggle the content type dev tools under **Configuration → Settings → Liquid Helper**.
+
+![Liquid Helper settings](docs/settings.png)
 
 ### Including Content Fields
 
-By default, content fields are not shown. To include a field:
+By default, content fields are not shown in the modal. To include a field:
 
 1. Go to **Content Definition → Content Types → [Your Type]**
 2. Edit the field you want to include
 3. Check **"Include in Liquid Helper"**
 4. Save
+
+![Include in Liquid Helper checkbox on field settings](docs/check.png)
+
+### Content Type Dev Tools
+
+When enabled in settings, a **Generate Liquid** button appears on content type editor pages. Clicking it produces Liquid template output for that content type's fields.
+
+![Generate Liquid button on content type editor](docs/export.png)
 
 ---
 
