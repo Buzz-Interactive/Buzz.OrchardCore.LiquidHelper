@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Threading.Tasks;
 using Buzz.OrchardCore.LiquidHelper.Models;
 using Buzz.OrchardCore.LiquidHelper.Services;
 using Buzz.OrchardCore.LiquidHelper.ViewModels;
@@ -6,20 +7,34 @@ using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.ContentTypes.Editors;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Entities;
+using OrchardCore.Settings;
 
 namespace Buzz.OrchardCore.LiquidHelper.DisplayDrivers;
 
 public sealed class ContentTypeDevToolsDisplayDriver : ContentTypeDefinitionDisplayDriver
 {
     private readonly ILiquidHelperDictionaryService _dictionaryService;
+    private readonly ISiteService _siteService;
 
-    public ContentTypeDevToolsDisplayDriver(ILiquidHelperDictionaryService dictionaryService)
+    public ContentTypeDevToolsDisplayDriver(
+        ILiquidHelperDictionaryService dictionaryService,
+        ISiteService siteService)
     {
         _dictionaryService = dictionaryService;
+        _siteService = siteService;
     }
 
-    public override IDisplayResult Edit(ContentTypeDefinition contentTypeDefinition, BuildEditorContext context)
+    public override async Task<IDisplayResult> EditAsync(ContentTypeDefinition contentTypeDefinition, BuildEditorContext context)
     {
+        var site = await _siteService.GetSiteSettingsAsync();
+        var settings = site.As<LiquidHelperSettings>();
+
+        if (!settings.ShowCopyJson && !settings.ShowGenerateLiquid)
+        {
+            return null;
+        }
+
         var fieldPropertyMap = _dictionaryService.GetFieldPropertyMap();
         var partPropertyMap = _dictionaryService.GetPartPropertyMap();
 
@@ -70,6 +85,8 @@ public sealed class ContentTypeDevToolsDisplayDriver : ContentTypeDefinitionDisp
         return Initialize<ContentTypeDevToolsViewModel>("ContentTypeDevTools_Edit", model =>
         {
             model.ContentTypeDataJson = json;
+            model.ShowCopyJson = settings.ShowCopyJson;
+            model.ShowGenerateLiquid = settings.ShowGenerateLiquid;
         }).Location("Shortcuts:10");
     }
 }

@@ -49,3 +49,25 @@
         <span class="hint">@T["Display undocumented/unknown filters in the helper modal."]</span>
     </div>
 </div>
+
+<h5 class="mt-4">@T["Content Type Dev Tools"]</h5>
+
+<div class="mb-3">
+    <div class="form-check">
+        <input asp-for="ShowCopyJson" class="form-check-input" type="checkbox" />
+        <label asp-for="ShowCopyJson" class="form-check-label">
+            Show Copy JSON Button
+        </label>
+        <span class="hint">@T["Display the Copy JSON button on content type editor pages."]</span>
+    </div>
+</div>
+
+<div class="mb-3">
+    <div class="form-check">
+        <input asp-for="ShowGenerateLiquid" class="form-check-input" type="checkbox" />
+        <label asp-for="ShowGenerateLiquid" class="form-check-label">
+            Show Generate Liquid Button
+        </label>
+        <span class="hint">@T["Display the Generate Liquid button on content type editor pages."]</span>
+    </div>
+</div>
