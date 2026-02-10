@@ -70,6 +70,6 @@ public sealed class ContentTypeDevToolsDisplayDriver : ContentTypeDefinitionDisp
         return Initialize<ContentTypeDevToolsViewModel>("ContentTypeDevTools_Edit", model =>
         {
             model.ContentTypeDataJson = json;
-        }).Location("Content:0");
+        }).Location("Shortcuts:10");
     }
 }

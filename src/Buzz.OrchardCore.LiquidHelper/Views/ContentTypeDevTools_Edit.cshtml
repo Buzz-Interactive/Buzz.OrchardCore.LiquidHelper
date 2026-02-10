@@ -2,13 +2,11 @@
 
 <script asp-name="liquid-helper-devtools" at="Foot"></script>
 
-<div class="mb-3" id="liquid-helper-devtools" data-content-type="@Model.ContentTypeDataJson">
-    <div class="btn-group" role="group">
-        <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-copy-json">
-            <i class="fa-solid fa-copy"></i> Copy JSON
-        </button>
-        <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-generate-liquid">
-            <i class="fa-solid fa-code"></i> Generate Liquid
-        </button>
-    </div>
-</div>
+<span id="liquid-helper-devtools" data-content-type="@Model.ContentTypeDataJson">
+    <button type="button" class="btn btn-sm btn-secondary" id="btn-copy-json">
+        <i class="fa-solid fa-copy"></i> Copy JSON
+    </button>
+    <button type="button" class="btn btn-sm btn-secondary" id="btn-generate-liquid">
+        <i class="fa-solid fa-code"></i> Generate Liquid
+    </button>
+</span>
