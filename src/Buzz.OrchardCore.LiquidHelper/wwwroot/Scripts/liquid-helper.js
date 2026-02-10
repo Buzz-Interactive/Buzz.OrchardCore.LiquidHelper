@@ -10,7 +10,6 @@
             const error = ref(null);
             const searchQuery = ref('');
             const activeTab = ref('all');
-            const context = ref('template');
             const showUndocumented = ref(true);
             const copyFeedback = ref(null);
 
@@ -231,16 +230,9 @@
                 return visibleItems.value.length === 0;
             });
 
-            // Get expression for a content field based on context
+            // Get expression for a content field
             function getFieldExpression(field) {
-                var path = context.value === 'template'
-                    ? field.templatePath
-                    : field.workflowPath;
-
-                if (context.value === 'widget') {
-                    return '{% assign value = ' + field.templatePath + ' %}';
-                }
-                return '{{ ' + path + ' }}';
+                return '{{ ' + field.templatePath + ' }}';
             }
 
             // Copy to clipboard
@@ -499,7 +491,6 @@
                 error: error,
                 searchQuery: searchQuery,
                 activeTab: activeTab,
-                context: context,
                 showUndocumented: showUndocumented,
                 copyFeedback: copyFeedback,
                 insertFeedback: insertFeedback,
@@ -530,13 +521,7 @@
         `
             <div>
                 <div class="d-flex align-items-center justify-content-end mb-3">
-                    <label class="form-label mb-0 me-2 small text-muted">Context:</label>
-                    <select class="form-select form-select-sm" style="max-width: 140px" v-model="context">
-                        <option value="template">Template</option>
-                        <option value="workflow">Workflow</option>
-                        <option value="widget">Widget</option>
-                    </select>
-                    <div class="form-check form-switch ms-3 mb-0">
+                    <div class="form-check form-switch mb-0">
                         <input class="form-check-input" type="checkbox" id="lhShowUndocumented" v-model="showUndocumented">
                         <label class="form-check-label small text-muted" for="lhShowUndocumented">Undocumented</label>
                         <i class="fa-solid fa-question-circle text-muted ms-1 lh-hint-icon"
