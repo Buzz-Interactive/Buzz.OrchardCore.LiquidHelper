@@ -731,6 +731,133 @@ public class LiquidHelperDictionaryServiceTests : IDisposable
         result.ExtensionCategories.Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task GetDictionaryAsync_ScopedProvider_IncludedWhenScopeMatches()
+    {
+        var provider = new ScopedTestLiquidHelperProvider(
+            "Forms", null, 10,
+            new List<LiquidHelperItem>
+            {
+                new() { Name = "FormItem", Category = "Forms" },
+            },
+            scopes: new[] { "Workflow", "WorkflowType" });
+
+        var sut = CreateServiceWithProviders(provider);
+
+        _contentDefinitionManager.ListTypeDefinitionsAsync()
+            .Returns(Array.Empty<ContentTypeDefinition>());
+
+        var result = await sut.GetDictionaryAsync("Workflow");
+
+        result.ExtensionItems.Should().ContainSingle()
+            .Which.Name.Should().Be("FormItem");
+    }
+
+    [Fact]
+    public async Task GetDictionaryAsync_ScopedProvider_ExcludedWhenScopeDoesNotMatch()
+    {
+        var provider = new ScopedTestLiquidHelperProvider(
+            "Forms", null, 10,
+            new List<LiquidHelperItem>
+            {
+                new() { Name = "FormItem", Category = "Forms" },
+            },
+            scopes: new[] { "Workflow", "WorkflowType" });
+
+        var sut = CreateServiceWithProviders(provider);
+
+        _contentDefinitionManager.ListTypeDefinitionsAsync()
+            .Returns(Array.Empty<ContentTypeDefinition>());
+
+        var result = await sut.GetDictionaryAsync("ContentTypes");
+
+        result.ExtensionItems.Should().BeEmpty();
+        result.ExtensionCategories.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task GetDictionaryAsync_GlobalProvider_IncludedRegardlessOfScope()
+    {
+        var globalProvider = new TestLiquidHelperProvider(
+            "Global", null, 10,
+            new List<LiquidHelperItem>
+            {
+                new() { Name = "GlobalItem", Category = "Global" },
+            });
+
+        var scopedProvider = new ScopedTestLiquidHelperProvider(
+            "Scoped", null, 20,
+            new List<LiquidHelperItem>
+            {
+                new() { Name = "ScopedItem", Category = "Scoped" },
+            },
+            scopes: new[] { "Workflow" });
+
+        var sut = CreateServiceWithProviders(globalProvider, scopedProvider);
+
+        _contentDefinitionManager.ListTypeDefinitionsAsync()
+            .Returns(Array.Empty<ContentTypeDefinition>());
+
+        // When on ContentTypes, only global provider should be included
+        var result = await sut.GetDictionaryAsync("ContentTypes");
+
+        result.ExtensionItems.Should().ContainSingle()
+            .Which.Name.Should().Be("GlobalItem");
+    }
+
+    [Fact]
+    public async Task GetDictionaryAsync_NoScopeProvided_IncludesAllProviders()
+    {
+        var globalProvider = new TestLiquidHelperProvider(
+            "Global", null, 10,
+            new List<LiquidHelperItem>
+            {
+                new() { Name = "GlobalItem", Category = "Global" },
+            });
+
+        var scopedProvider = new ScopedTestLiquidHelperProvider(
+            "Scoped", null, 20,
+            new List<LiquidHelperItem>
+            {
+                new() { Name = "ScopedItem", Category = "Scoped" },
+            },
+            scopes: new[] { "Workflow" });
+
+        var sut = CreateServiceWithProviders(globalProvider, scopedProvider);
+
+        _contentDefinitionManager.ListTypeDefinitionsAsync()
+            .Returns(Array.Empty<ContentTypeDefinition>());
+
+        // When no scope provided, all providers are included
+        var result = await sut.GetDictionaryAsync();
+
+        result.ExtensionItems.Should().HaveCount(2);
+        result.ExtensionItems.Select(i => i.Name).Should().Contain(new[] { "GlobalItem", "ScopedItem" });
+    }
+
+    [Fact]
+    public async Task GetDictionaryAsync_ScopeMatching_IsCaseInsensitive()
+    {
+        var provider = new ScopedTestLiquidHelperProvider(
+            "Forms", null, 10,
+            new List<LiquidHelperItem>
+            {
+                new() { Name = "FormItem", Category = "Forms" },
+            },
+            scopes: new[] { "Workflow" });
+
+        var sut = CreateServiceWithProviders(provider);
+
+        _contentDefinitionManager.ListTypeDefinitionsAsync()
+            .Returns(Array.Empty<ContentTypeDefinition>());
+
+        // Scope matching should be case-insensitive
+        var result = await sut.GetDictionaryAsync("workflow");
+
+        result.ExtensionItems.Should().ContainSingle()
+            .Which.Name.Should().Be("FormItem");
+    }
+
     private LiquidHelperDictionaryService CreateServiceWithProviders(
         params ILiquidHelperItemProvider[] providers)
     {
@@ -834,6 +961,7 @@ public class EmptyCustomField : ContentField
 
 /// <summary>
 /// A test implementation of ILiquidHelperItemProvider for unit testing.
+/// Uses default Scopes (empty = global).
 /// </summary>
 public class TestLiquidHelperProvider : ILiquidHelperItemProvider
 {
@@ -857,6 +985,40 @@ public class TestLiquidHelperProvider : ILiquidHelperItemProvider
     public string Category => _category;
     public string ParentCategory => _parentCategory!;
     public int Order => _order;
+
+    public Task<IReadOnlyList<LiquidHelperItem>> GetItemsAsync()
+        => Task.FromResult(_items);
+}
+
+/// <summary>
+/// A test implementation of ILiquidHelperItemProvider with configurable scopes.
+/// </summary>
+public class ScopedTestLiquidHelperProvider : ILiquidHelperItemProvider
+{
+    private readonly string _category;
+    private readonly string? _parentCategory;
+    private readonly int _order;
+    private readonly IReadOnlyList<LiquidHelperItem> _items;
+    private readonly IReadOnlyList<string> _scopes;
+
+    public ScopedTestLiquidHelperProvider(
+        string category,
+        string? parentCategory,
+        int order,
+        IReadOnlyList<LiquidHelperItem> items,
+        IReadOnlyList<string> scopes)
+    {
+        _category = category;
+        _parentCategory = parentCategory;
+        _order = order;
+        _items = items;
+        _scopes = scopes;
+    }
+
+    public string Category => _category;
+    public string ParentCategory => _parentCategory!;
+    public int Order => _order;
+    public IReadOnlyList<string> Scopes => _scopes;
 
     public Task<IReadOnlyList<LiquidHelperItem>> GetItemsAsync()
         => Task.FromResult(_items);

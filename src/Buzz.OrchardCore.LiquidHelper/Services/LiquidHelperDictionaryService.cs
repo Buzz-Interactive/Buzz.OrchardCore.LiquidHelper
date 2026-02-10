@@ -54,12 +54,12 @@ public sealed class LiquidHelperDictionaryService : ILiquidHelperDictionaryServi
         _logger = logger;
     }
 
-    public async Task<LiquidHelperApiResponse> GetDictionaryAsync()
+    public async Task<LiquidHelperApiResponse> GetDictionaryAsync(string scope = null)
     {
         var filters = GetRegisteredFilters();
         var tags = LoadTags();
         var contentFields = await GetContentFieldPathsAsync();
-        var (extensionItems, extensionCategories) = await GetExtensionItemsAsync();
+        var (extensionItems, extensionCategories) = await GetExtensionItemsAsync(scope);
 
         return new LiquidHelperApiResponse
         {
@@ -253,15 +253,23 @@ public sealed class LiquidHelperDictionaryService : ILiquidHelperDictionaryServi
     }
 
     /// <summary>
-    /// Collects items from all registered ILiquidHelperItemProvider implementations.
+    /// Collects items from all registered ILiquidHelperItemProvider implementations,
+    /// filtering by scope if provided.
     /// </summary>
-    private async Task<(IReadOnlyList<LiquidHelperItem>, IReadOnlyList<ExtensionCategory>)> GetExtensionItemsAsync()
+    /// <param name="scope">The current controller name for filtering. Null or empty includes all providers.</param>
+    private async Task<(IReadOnlyList<LiquidHelperItem>, IReadOnlyList<ExtensionCategory>)> GetExtensionItemsAsync(string scope)
     {
         var allItems = new List<LiquidHelperItem>();
         var categoryMap = new Dictionary<string, ExtensionCategory>();
 
         foreach (var provider in _itemProviders.OrderBy(p => p.Order))
         {
+            // Filter by scope: include if provider has no scopes (global) or scope matches any of them
+            if (!ProviderMatchesScope(provider, scope))
+            {
+                continue;
+            }
+
             try
             {
                 var items = await provider.GetItemsAsync();
@@ -298,6 +306,32 @@ public sealed class LiquidHelperDictionaryService : ILiquidHelperDictionaryServi
             .AsReadOnly();
 
         return (allItems.AsReadOnly(), categories);
+    }
+
+    /// <summary>
+    /// Checks if a provider should be included based on the current scope.
+    /// </summary>
+    /// <param name="provider">The provider to check.</param>
+    /// <param name="scope">The current controller name.</param>
+    /// <returns>True if the provider should be included.</returns>
+    private static bool ProviderMatchesScope(ILiquidHelperItemProvider provider, string scope)
+    {
+        var scopes = provider.Scopes;
+
+        // No scopes defined = global, show everywhere
+        if (scopes is null || scopes.Count == 0)
+        {
+            return true;
+        }
+
+        // No scope provided in request = show all providers
+        if (string.IsNullOrEmpty(scope))
+        {
+            return true;
+        }
+
+        // Check if scope matches any of the provider's scopes (case-insensitive)
+        return scopes.Any(s => scope.Equals(s, StringComparison.OrdinalIgnoreCase));
     }
 
     private sealed class JsonManifest

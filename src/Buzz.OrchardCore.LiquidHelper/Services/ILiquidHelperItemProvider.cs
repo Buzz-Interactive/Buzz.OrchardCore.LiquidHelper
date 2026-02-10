@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Buzz.OrchardCore.LiquidHelper.Models;
@@ -25,6 +26,12 @@ public interface ILiquidHelperItemProvider
     /// Order within the parent category. Lower values appear first.
     /// </summary>
     int Order { get; }
+
+    /// <summary>
+    /// Controller name prefixes where items should appear (e.g., "Workflow", "WorkflowType").
+    /// Empty or null means items appear everywhere (global).
+    /// </summary>
+    IReadOnlyList<string> Scopes => Array.Empty<string>();
 
     /// <summary>
     /// Gather items to display in the Liquid Helper.

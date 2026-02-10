@@ -5,5 +5,9 @@ namespace Buzz.OrchardCore.LiquidHelper.Services;
 
 public interface ILiquidHelperDictionaryService
 {
-    Task<LiquidHelperApiResponse> GetDictionaryAsync();
+    /// <summary>
+    /// Gets the dictionary of Liquid helpers, optionally filtered by scope.
+    /// </summary>
+    /// <param name="scope">The current controller name for scope filtering. Null or empty returns all items.</param>
+    Task<LiquidHelperApiResponse> GetDictionaryAsync(string scope = null);
 }

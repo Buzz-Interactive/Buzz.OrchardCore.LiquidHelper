@@ -5,6 +5,8 @@
 @{
     ResourceManager.RegisterResource("script", "liquid-helper").AtFoot();
     ResourceManager.RegisterResource("stylesheet", "liquid-helper").AtHead();
+
+    var routeScope = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
 }
 
 <button id="liquid-helper-btn"
@@ -29,7 +31,8 @@
                         data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body" id="liquid-helper-app"
-                 data-dictionary-url="@Url.Action("Dictionary", "LiquidHelperAdmin", new { area = "Buzz.OrchardCore.LiquidHelper" })">
+                 data-dictionary-url="@Url.Action("Dictionary", "LiquidHelperAdmin", new { area = "Buzz.OrchardCore.LiquidHelper" })"
+                 data-route-scope="@routeScope">
             </div>
         </div>
     </div>

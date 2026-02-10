@@ -421,10 +421,18 @@
 
                 try {
                     var el = document.getElementById('liquid-helper-app');
-                    var url = el && el.dataset.dictionaryUrl;
+                    var baseUrl = el && el.dataset.dictionaryUrl;
+                    var routeScope = el && el.dataset.routeScope;
 
-                    if (!url) {
+                    if (!baseUrl) {
                         throw new Error('Dictionary URL not configured');
+                    }
+
+                    // Append scope parameter if available
+                    var url = baseUrl;
+                    if (routeScope) {
+                        var separator = baseUrl.indexOf('?') >= 0 ? '&' : '?';
+                        url = baseUrl + separator + 'scope=' + encodeURIComponent(routeScope);
                     }
 
                     var token = document.querySelector(

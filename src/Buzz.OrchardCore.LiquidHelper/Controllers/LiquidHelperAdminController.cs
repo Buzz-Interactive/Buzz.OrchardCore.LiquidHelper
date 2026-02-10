@@ -21,7 +21,7 @@ public sealed class LiquidHelperAdminController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Dictionary()
+    public async Task<IActionResult> Dictionary([FromQuery] string scope = null)
     {
         if (!await _authorizationService.AuthorizeAsync(
                 User, AdminPermissions.AccessAdminPanel))
@@ -29,7 +29,7 @@ public sealed class LiquidHelperAdminController : Controller
             return Forbid();
         }
 
-        var data = await _dictionaryService.GetDictionaryAsync();
+        var data = await _dictionaryService.GetDictionaryAsync(scope);
         return Json(data);
     }
 }
