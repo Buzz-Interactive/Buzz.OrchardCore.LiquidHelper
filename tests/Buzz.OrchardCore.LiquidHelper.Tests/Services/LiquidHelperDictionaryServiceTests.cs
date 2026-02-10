@@ -20,6 +20,7 @@ using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.Modules;
+using OrchardCore.Settings;
 using Xunit;
 
 namespace Buzz.OrchardCore.LiquidHelper.Tests.Services;
@@ -29,6 +30,7 @@ public class LiquidHelperDictionaryServiceTests : IDisposable
     private readonly IContentDefinitionManager _contentDefinitionManager;
     private readonly TemplateOptions _templateOptions;
     private readonly ContentOptions _contentOptions;
+    private readonly ISiteService _siteService;
     private readonly LiquidHelperDictionaryService _sut;
 
     public LiquidHelperDictionaryServiceTests()
@@ -36,6 +38,7 @@ public class LiquidHelperDictionaryServiceTests : IDisposable
         _contentDefinitionManager = Substitute.For<IContentDefinitionManager>();
         _templateOptions = new TemplateOptions();
         _contentOptions = new ContentOptions();
+        _siteService = CreateDefaultSiteService();
 
         // Register all built-in OrchardCore field types for discovery
         RegisterBuiltInFieldTypes(_contentOptions);
@@ -60,6 +63,7 @@ public class LiquidHelperDictionaryServiceTests : IDisposable
             templateOptionsWrapper,
             contentOptionsWrapper,
             Array.Empty<ILiquidHelperItemProvider>(),
+            _siteService,
             NullLogger<LiquidHelperDictionaryService>.Instance);
     }
 
@@ -873,6 +877,7 @@ public class LiquidHelperDictionaryServiceTests : IDisposable
             templateOptionsWrapper,
             contentOptionsWrapper,
             providers,
+            _siteService,
             NullLogger<LiquidHelperDictionaryService>.Instance);
     }
 
@@ -919,6 +924,20 @@ public class LiquidHelperDictionaryServiceTests : IDisposable
     /// <summary>
     /// Registers all built-in OrchardCore field types for testing.
     /// </summary>
+    private static ISiteService CreateDefaultSiteService()
+    {
+        // ISite declares its own As<T>() instance method.
+        // NSubstitute returns null for unmocked generic methods,
+        // so we must explicitly configure it to return default settings.
+        var site = Substitute.For<ISite>();
+        site.As<LiquidHelperSettings>().Returns(new LiquidHelperSettings());
+
+        var siteService = Substitute.For<ISiteService>();
+        siteService.GetSiteSettingsAsync().Returns(site);
+
+        return siteService;
+    }
+
     private static void RegisterBuiltInFieldTypes(ContentOptions contentOptions)
     {
         RegisterCustomField(contentOptions, typeof(TextField));

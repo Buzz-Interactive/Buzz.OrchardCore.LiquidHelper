@@ -1,0 +1,51 @@
+@model Buzz.OrchardCore.LiquidHelper.ViewModels.LiquidHelperSettingsViewModel
+
+<div class="mb-3">
+    <div class="form-check">
+        <input asp-for="ShowFilters" class="form-check-input" type="checkbox" />
+        <label asp-for="ShowFilters" class="form-check-label">
+            Show Filters
+        </label>
+        <span class="hint">@T["Display Liquid filters (e.g. slugify, date, json) in the helper modal."]</span>
+    </div>
+</div>
+
+<div class="mb-3">
+    <div class="form-check">
+        <input asp-for="ShowTags" class="form-check-input" type="checkbox" />
+        <label asp-for="ShowTags" class="form-check-label">
+            Show Tags
+        </label>
+        <span class="hint">@T["Display Liquid tags (e.g. for, if, assign) in the helper modal."]</span>
+    </div>
+</div>
+
+<div class="mb-3">
+    <div class="form-check">
+        <input asp-for="ShowContentFields" class="form-check-input" type="checkbox" />
+        <label asp-for="ShowContentFields" class="form-check-label">
+            Show Content Fields
+        </label>
+        <span class="hint">@T["Display content type field paths in the helper modal."]</span>
+    </div>
+</div>
+
+<div class="mb-3">
+    <div class="form-check">
+        <input asp-for="ShowExtensions" class="form-check-input" type="checkbox" />
+        <label asp-for="ShowExtensions" class="form-check-label">
+            Show Extensions
+        </label>
+        <span class="hint">@T["Display items contributed by extension providers in the helper modal."]</span>
+    </div>
+</div>
+
+<div class="mb-3">
+    <div class="form-check">
+        <input asp-for="ShowUndocumented" class="form-check-input" type="checkbox" />
+        <label asp-for="ShowUndocumented" class="form-check-label">
+            Show Undocumented
+        </label>
+        <span class="hint">@T["Display undocumented/unknown filters in the helper modal."]</span>
+    </div>
+</div>

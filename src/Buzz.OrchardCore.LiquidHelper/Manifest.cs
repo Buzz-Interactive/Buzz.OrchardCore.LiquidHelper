@@ -13,6 +13,7 @@ using OrchardCore.Modules.Manifest;
         "OrchardCore.Admin",
         "OrchardCore.ContentTypes",
         "OrchardCore.Liquid",
-        "OrchardCore.Resources"
+        "OrchardCore.Resources",
+        "OrchardCore.Settings"
     }
 )]

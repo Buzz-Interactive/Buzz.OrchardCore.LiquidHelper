@@ -6,7 +6,9 @@ using OrchardCore.Admin.Models;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.ContentTypes.Editors;
 using OrchardCore.Modules;
+using OrchardCore.Navigation;
 using OrchardCore.ResourceManagement;
+using OrchardCore.Security.Permissions;
 
 namespace Buzz.OrchardCore.LiquidHelper;
 
@@ -23,5 +25,10 @@ public sealed class Startup : StartupBase
 
         // Phase 5: Dictionary service
         services.AddScoped<ILiquidHelperDictionaryService, LiquidHelperDictionaryService>();
+
+        // Site settings, permissions, admin menu
+        services.AddSiteDisplayDriver<LiquidHelperSettingsDisplayDriver>();
+        services.AddPermissionProvider<LiquidHelperPermissions>();
+        services.AddNavigationProvider<AdminMenu>();
     }
 }

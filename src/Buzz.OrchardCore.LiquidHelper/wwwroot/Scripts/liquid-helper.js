@@ -27,6 +27,15 @@
             const extensionItems = ref([]);
             const extensionCategories = ref([]);
 
+            // Visibility flags from site settings
+            const visibility = ref({
+                showFilters: true,
+                showTags: true,
+                showContentFields: true,
+                showExtensions: true,
+                showUndocumented: true,
+            });
+
             // Computed: filtered items
             // Sort OC-sourced items before Fluid items
             function ocFirst(a, b) {
@@ -171,76 +180,81 @@
                 return source.filter(function (x) { return x.category === category; }).length;
             }
 
-            // Items to display based on activeTab + searchQuery
+            // Items to display based on activeTab + searchQuery + visibility settings
             const visibleItems = computed(() => {
                 var tab = activeTab.value;
+                var vis = visibility.value;
                 var items = [];
 
                 // Undocumented tab - show only undocumented filters
                 if (tab === 'undocumented') {
-                    var uf = undocumentedFilters.value;
-                    if (uf.length) items.push({ type: 'undocumented', heading: 'Undocumented Filters', items: uf });
+                    if (vis.showUndocumented) {
+                        var uf = undocumentedFilters.value;
+                        if (uf.length) items.push({ type: 'undocumented', heading: 'Undocumented Filters', items: uf });
+                    }
                     return items;
                 }
 
-                if (tab === 'all' || tab.startsWith('filter:')) {
+                if ((tab === 'all' || tab.startsWith('filter:')) && vis.showFilters) {
                     var f = filteredFilters.value;
                     if (tab.startsWith('filter:'))
                         f = f.filter(function (x) { return x.category === tab.slice(7); });
                     if (f.length) items.push({ type: 'filters', heading: 'Filters', items: f });
                 }
 
-                if (tab === 'all' || tab.startsWith('tag:')) {
+                if ((tab === 'all' || tab.startsWith('tag:')) && vis.showTags) {
                     var t = filteredTags.value;
                     if (tab.startsWith('tag:'))
                         t = t.filter(function (x) { return x.category === tab.slice(4); });
                     if (t.length) items.push({ type: 'tags', heading: 'Tags', items: t });
                 }
 
-                if (tab === 'all' || tab === 'fields') {
+                if ((tab === 'all' || tab === 'fields') && vis.showContentFields) {
                     var cf = filteredFields.value;
                     if (cf.length) items.push({ type: 'fields', heading: 'Content Fields', items: cf });
                 }
 
                 // Extension categories
-                if (tab === 'all') {
-                    for (var cat of extensionCategories.value) {
-                        var extItems = extensionCategoryItems(cat.name);
+                if (vis.showExtensions) {
+                    if (tab === 'all') {
+                        for (var cat of extensionCategories.value) {
+                            var extItems = extensionCategoryItems(cat.name);
+                            if (extItems.length) {
+                                items.push({
+                                    type: 'extension',
+                                    heading: cat.name,
+                                    category: cat.name,
+                                    items: extItems,
+                                });
+                            }
+                        }
+                    } else if (tab.startsWith('ext:')) {
+                        // Parse tab format: 'ext:Category' or 'ext:Category:Subcategory'
+                        var extParts = tab.slice(4).split(':');
+                        var catName = extParts[0];
+                        var subName = extParts.length > 1 ? extParts.slice(1).join(':') : null;
+
+                        var extItems;
+                        var heading;
+                        if (subName !== null) {
+                            // Show specific subcategory
+                            extItems = extensionSubcategoryItems(catName, subName);
+                            heading = subName || catName;
+                        } else {
+                            // Show all items in category
+                            extItems = extensionCategoryItems(catName);
+                            heading = catName;
+                        }
+
                         if (extItems.length) {
                             items.push({
                                 type: 'extension',
-                                heading: cat.name,
-                                category: cat.name,
+                                heading: heading,
+                                category: catName,
+                                subcategory: subName,
                                 items: extItems,
                             });
                         }
-                    }
-                } else if (tab.startsWith('ext:')) {
-                    // Parse tab format: 'ext:Category' or 'ext:Category:Subcategory'
-                    var extParts = tab.slice(4).split(':');
-                    var catName = extParts[0];
-                    var subName = extParts.length > 1 ? extParts.slice(1).join(':') : null;
-
-                    var extItems;
-                    var heading;
-                    if (subName !== null) {
-                        // Show specific subcategory
-                        extItems = extensionSubcategoryItems(catName, subName);
-                        heading = subName || catName;
-                    } else {
-                        // Show all items in category
-                        extItems = extensionCategoryItems(catName);
-                        heading = catName;
-                    }
-
-                    if (extItems.length) {
-                        items.push({
-                            type: 'extension',
-                            heading: heading,
-                            category: catName,
-                            subcategory: subName,
-                            items: extItems,
-                        });
                     }
                 }
 
@@ -473,6 +487,9 @@
                     contentFields.value = data.contentFields || [];
                     extensionItems.value = data.extensionItems || [];
                     extensionCategories.value = data.extensionCategories || [];
+                    if (data.visibility) {
+                        visibility.value = data.visibility;
+                    }
                 } catch (err) {
                     error.value = err.message;
                 } finally {
@@ -516,6 +533,7 @@
                 copyFeedback: copyFeedback,
                 insertFeedback: insertFeedback,
                 lastEditor: lastEditor,
+                visibility: visibility,
                 filteredFilters: filteredFilters,
                 filteredTags: filteredTags,
                 filteredFields: filteredFields,
@@ -569,62 +587,72 @@
                                 </button>
                             </li>
 
-                            <li class="nav-section-heading">Filters</li>
-                            <li class="nav-item" v-for="cat in filterCategories" :key="'fc-' + cat">
-                                <button class="nav-link" :class="{ active: activeTab === 'filter:' + cat }"
-                                        :title="cat"
-                                        @click="activeTab = 'filter:' + cat">
-                                    <span class="nav-label">{{ cat }}</span>
-                                    <span class="badge">{{ categoryCount('filter', cat) }}</span>
-                                </button>
-                            </li>
-
-                            <li class="nav-section-heading">Tags</li>
-                            <li class="nav-item" v-for="cat in tagCategories" :key="'tc-' + cat">
-                                <button class="nav-link" :class="{ active: activeTab === 'tag:' + cat }"
-                                        :title="cat"
-                                        @click="activeTab = 'tag:' + cat">
-                                    <span class="nav-label">{{ cat }}</span>
-                                    <span class="badge">{{ categoryCount('tag', cat) }}</span>
-                                </button>
-                            </li>
-
-                            <li class="nav-section-heading">Content</li>
-                            <li class="nav-item">
-                                <button class="nav-link" :class="{ active: activeTab === 'fields' }"
-                                        @click="activeTab = 'fields'">
-                                    <span class="nav-label">Fields</span>
-                                    <span class="badge">{{ filteredFields.length }}</span>
-                                </button>
-                            </li>
-
-                            <template v-for="cat in extensionCategories" :key="'ext-header-' + cat.name">
-                                <li class="nav-section-heading">{{ cat.name }}</li>
-                                <li class="nav-item" v-for="sub in extensionSubcategories(cat.name)" :key="'ext-' + cat.name + '-' + sub">
-                                    <button class="nav-link" :class="{ active: activeTab === 'ext:' + cat.name + ':' + sub }"
-                                            :title="sub || '(No group)'"
-                                            @click="activeTab = 'ext:' + cat.name + ':' + sub">
-                                        <span class="nav-label">{{ sub || '(No group)' }}</span>
-                                        <span class="badge">{{ extensionSubcategoryItems(cat.name, sub).length }}</span>
-                                    </button>
-                                </li>
-                                <li class="nav-item" v-if="extensionSubcategories(cat.name).length === 0">
-                                    <button class="nav-link" :class="{ active: activeTab === 'ext:' + cat.name }"
-                                            @click="activeTab = 'ext:' + cat.name">
-                                        <span class="nav-label">All</span>
-                                        <span class="badge">{{ extensionCategoryCount(cat.name) }}</span>
+                            <template v-if="visibility.showFilters">
+                                <li class="nav-section-heading">Filters</li>
+                                <li class="nav-item" v-for="cat in filterCategories" :key="'fc-' + cat">
+                                    <button class="nav-link" :class="{ active: activeTab === 'filter:' + cat }"
+                                            :title="cat"
+                                            @click="activeTab = 'filter:' + cat">
+                                        <span class="nav-label">{{ cat }}</span>
+                                        <span class="badge">{{ categoryCount('filter', cat) }}</span>
                                     </button>
                                 </li>
                             </template>
 
-                            <li class="nav-section-heading" v-if="undocumentedCount > 0">Other</li>
-                            <li class="nav-item" v-if="undocumentedCount > 0">
-                                <button class="nav-link" :class="{ active: activeTab === 'undocumented' }"
-                                        @click="activeTab = 'undocumented'">
-                                    <span class="nav-label">Undocumented</span>
-                                    <span class="badge">{{ undocumentedCount }}</span>
-                                </button>
-                            </li>
+                            <template v-if="visibility.showTags">
+                                <li class="nav-section-heading">Tags</li>
+                                <li class="nav-item" v-for="cat in tagCategories" :key="'tc-' + cat">
+                                    <button class="nav-link" :class="{ active: activeTab === 'tag:' + cat }"
+                                            :title="cat"
+                                            @click="activeTab = 'tag:' + cat">
+                                        <span class="nav-label">{{ cat }}</span>
+                                        <span class="badge">{{ categoryCount('tag', cat) }}</span>
+                                    </button>
+                                </li>
+                            </template>
+
+                            <template v-if="visibility.showContentFields">
+                                <li class="nav-section-heading">Content</li>
+                                <li class="nav-item">
+                                    <button class="nav-link" :class="{ active: activeTab === 'fields' }"
+                                            @click="activeTab = 'fields'">
+                                        <span class="nav-label">Fields</span>
+                                        <span class="badge">{{ filteredFields.length }}</span>
+                                    </button>
+                                </li>
+                            </template>
+
+                            <template v-if="visibility.showExtensions">
+                                <template v-for="cat in extensionCategories" :key="'ext-header-' + cat.name">
+                                    <li class="nav-section-heading">{{ cat.name }}</li>
+                                    <li class="nav-item" v-for="sub in extensionSubcategories(cat.name)" :key="'ext-' + cat.name + '-' + sub">
+                                        <button class="nav-link" :class="{ active: activeTab === 'ext:' + cat.name + ':' + sub }"
+                                                :title="sub || '(No group)'"
+                                                @click="activeTab = 'ext:' + cat.name + ':' + sub">
+                                            <span class="nav-label">{{ sub || '(No group)' }}</span>
+                                            <span class="badge">{{ extensionSubcategoryItems(cat.name, sub).length }}</span>
+                                        </button>
+                                    </li>
+                                    <li class="nav-item" v-if="extensionSubcategories(cat.name).length === 0">
+                                        <button class="nav-link" :class="{ active: activeTab === 'ext:' + cat.name }"
+                                                @click="activeTab = 'ext:' + cat.name">
+                                            <span class="nav-label">All</span>
+                                            <span class="badge">{{ extensionCategoryCount(cat.name) }}</span>
+                                        </button>
+                                    </li>
+                                </template>
+                            </template>
+
+                            <template v-if="visibility.showUndocumented && undocumentedCount > 0">
+                                <li class="nav-section-heading">Other</li>
+                                <li class="nav-item">
+                                    <button class="nav-link" :class="{ active: activeTab === 'undocumented' }"
+                                            @click="activeTab = 'undocumented'">
+                                        <span class="nav-label">Undocumented</span>
+                                        <span class="badge">{{ undocumentedCount }}</span>
+                                    </button>
+                                </li>
+                            </template>
                         </ul>
                     </div>
                     <div class="col-sm-9 col-md-9 col-lg-10">
