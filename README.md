@@ -190,6 +190,95 @@ The `[RequireFeatures]` attribute ensures:
 | `BadgeClass` | string | CSS class for badge (e.g., "bg-info", "bg-primary") |
 | `Metadata` | IDictionary | Extensible key-value properties |
 
+### Scoping Providers
+
+By default, provider items appear on all admin pages. You can restrict items to specific admin pages using the `Scopes` property:
+
+```csharp
+public class FormsLiquidHelperProvider : ILiquidHelperItemProvider
+{
+    public string Category => "Forms";
+    public string ParentCategory => null;
+    public int Order => 100;
+
+    // Only show on Workflow admin pages
+    public IReadOnlyList<string> Scopes => new[] { "Workflow", "WorkflowType" };
+
+    public async Task<IReadOnlyList<LiquidHelperItem>> GetItemsAsync() { ... }
+}
+```
+
+**Scope Matching Rules:**
+- Empty or null `Scopes` = items appear everywhere (global)
+- Scope values are matched against the current controller name (case-insensitive)
+- If any scope matches, the provider's items are included
+
+#### Common OrchardCore Admin Scopes
+
+| Scope | Module | Description |
+|-------|--------|-------------|
+| **Workflows** | | |
+| `Workflow` | OrchardCore.Workflows | Workflow instance list/details |
+| `WorkflowType` | OrchardCore.Workflows | Workflow type editor |
+| `Activity` | OrchardCore.Workflows | Activity configuration |
+| **Content** | | |
+| `Admin` | OrchardCore.Contents | Content item list |
+| `Item` | OrchardCore.Contents | Content item editor |
+| **Content Definition** | | |
+| `Admin` | OrchardCore.ContentTypes | Content type/part editor |
+| **Templates** | | |
+| `Template` | OrchardCore.Templates | Template editor |
+| **Layers & Widgets** | | |
+| `Admin` | OrchardCore.Layers | Layer list |
+| `LayerRule` | OrchardCore.Layers | Layer rule editor |
+| **Deployment** | | |
+| `DeploymentPlan` | OrchardCore.Deployment | Deployment plan editor |
+| `Step` | OrchardCore.Deployment | Deployment step editor |
+| **Email** | | |
+| `Admin` | OrchardCore.Email | Email settings/templates |
+| **Queries** | | |
+| `Admin` | OrchardCore.Queries | Query editor |
+| **Taxonomies** | | |
+| `Admin` | OrchardCore.Taxonomies | Taxonomy editor |
+| `Tag` | OrchardCore.Taxonomies | Tag management |
+| **Sitemaps** | | |
+| `Sitemap` | OrchardCore.Sitemaps | Sitemap editor |
+| `SitemapIndex` | OrchardCore.Sitemaps | Sitemap index editor |
+| `Source` | OrchardCore.Sitemaps | Sitemap source editor |
+| **Media** | | |
+| `Admin` | OrchardCore.Media | Media library |
+| `MediaProfiles` | OrchardCore.Media | Media profiles |
+| **Search** | | |
+| `Admin` | OrchardCore.Search.Lucene | Lucene index management |
+| `Admin` | OrchardCore.Search.Elasticsearch | Elasticsearch management |
+| **Users & Roles** | | |
+| `Admin` | OrchardCore.Users | User management |
+| `Admin` | OrchardCore.Roles | Role management |
+| **Features** | | |
+| `Admin` | OrchardCore.Features | Feature management |
+| **Tenants** | | |
+| `Admin` | OrchardCore.Tenants | Tenant management |
+
+> **Note:** Some modules share the `Admin` controller name. Scoping to `Admin` will match all of them. For more precise targeting, combine with other scopes or use module-specific controllers where available.
+
+#### Example: Forms Module Scoping
+
+For a Forms module, you'd typically want helpers to appear only when editing workflows (where form field values are processed):
+
+```csharp
+// Forms helpers only appear on Workflow pages
+public IReadOnlyList<string> Scopes => new[] { "Workflow", "WorkflowType", "Activity" };
+```
+
+#### Example: Global Provider
+
+For helpers that should appear everywhere (e.g., general-purpose utilities), omit `Scopes` or return an empty list:
+
+```csharp
+// Appears on all admin pages (default behaviour)
+public IReadOnlyList<string> Scopes => Array.Empty<string>();
+```
+
 ### UI Result
 
 With the above implementation, the modal sidebar would show extension categories as section headers with subcategories as nav items:
