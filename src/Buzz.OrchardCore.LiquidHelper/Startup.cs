@@ -26,6 +26,9 @@ public sealed class Startup : StartupBase
         // Phase 5: Dictionary service
         services.AddScoped<ILiquidHelperDictionaryService, LiquidHelperDictionaryService>();
 
+        // Content type dev tools
+        services.AddScoped<IContentTypeDefinitionDisplayDriver, ContentTypeDevToolsDisplayDriver>();
+
         // Site settings, permissions, admin menu
         services.AddSiteDisplayDriver<LiquidHelperSettingsDisplayDriver>();
         services.AddPermissionProvider<LiquidHelperPermissions>();
