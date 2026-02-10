@@ -19,4 +19,9 @@ public sealed class LiquidHelperApiResponse
     /// Categories from extension providers, with hierarchy and ordering info.
     /// </summary>
     public IReadOnlyList<ExtensionCategory> ExtensionCategories { get; set; } = [];
+
+    /// <summary>
+    /// Visibility flags from site settings, so the frontend can hide disabled sections.
+    /// </summary>
+    public LiquidHelperVisibility Visibility { get; set; } = new();
 }

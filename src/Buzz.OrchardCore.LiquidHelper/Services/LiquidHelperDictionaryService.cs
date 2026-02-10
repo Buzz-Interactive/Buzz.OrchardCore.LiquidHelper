@@ -11,7 +11,9 @@ using Microsoft.Extensions.Options;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
+using OrchardCore.Entities;
 using OrchardCore.Modules;
+using OrchardCore.Settings;
 
 namespace Buzz.OrchardCore.LiquidHelper.Services;
 
@@ -22,6 +24,7 @@ public sealed class LiquidHelperDictionaryService : ILiquidHelperDictionaryServi
     private readonly TemplateOptions _templateOptions;
     private readonly ContentOptions _contentOptions;
     private readonly IEnumerable<ILiquidHelperItemProvider> _itemProviders;
+    private readonly ISiteService _siteService;
     private readonly ILogger<LiquidHelperDictionaryService> _logger;
 
     private static Dictionary<string, LiquidFilterInfo> _cachedFilterMetadata;
@@ -44,6 +47,7 @@ public sealed class LiquidHelperDictionaryService : ILiquidHelperDictionaryServi
         IOptions<TemplateOptions> templateOptions,
         IOptions<ContentOptions> contentOptions,
         IEnumerable<ILiquidHelperItemProvider> itemProviders,
+        ISiteService siteService,
         ILogger<LiquidHelperDictionaryService> logger)
     {
         _contentDefinitionManager = contentDefinitionManager;
@@ -51,24 +55,52 @@ public sealed class LiquidHelperDictionaryService : ILiquidHelperDictionaryServi
         _templateOptions = templateOptions.Value;
         _contentOptions = contentOptions.Value;
         _itemProviders = itemProviders;
+        _siteService = siteService;
         _logger = logger;
     }
 
     public async Task<LiquidHelperApiResponse> GetDictionaryAsync(string scope = null)
     {
-        var filters = GetRegisteredFilters();
-        var tags = LoadTags();
-        var contentFields = await GetContentFieldPathsAsync();
-        var (extensionItems, extensionCategories) = await GetExtensionItemsAsync(scope);
+        var site = await _siteService.GetSiteSettingsAsync();
+        var settings = site.As<LiquidHelperSettings>();
 
-        return new LiquidHelperApiResponse
+        var visibility = new LiquidHelperVisibility
         {
-            Filters = filters,
-            Tags = tags,
-            ContentFields = contentFields,
-            ExtensionItems = extensionItems,
-            ExtensionCategories = extensionCategories,
+            ShowFilters = settings.ShowFilters,
+            ShowTags = settings.ShowTags,
+            ShowContentFields = settings.ShowContentFields,
+            ShowExtensions = settings.ShowExtensions,
+            ShowUndocumented = settings.ShowUndocumented,
         };
+
+        var response = new LiquidHelperApiResponse
+        {
+            Visibility = visibility,
+        };
+
+        if (settings.ShowFilters || settings.ShowUndocumented)
+        {
+            response.Filters = GetRegisteredFilters();
+        }
+
+        if (settings.ShowTags)
+        {
+            response.Tags = LoadTags();
+        }
+
+        if (settings.ShowContentFields)
+        {
+            response.ContentFields = await GetContentFieldPathsAsync();
+        }
+
+        if (settings.ShowExtensions)
+        {
+            var (extensionItems, extensionCategories) = await GetExtensionItemsAsync(scope);
+            response.ExtensionItems = extensionItems;
+            response.ExtensionCategories = extensionCategories;
+        }
+
+        return response;
     }
 
     private IReadOnlyList<LiquidFilterInfo> GetRegisteredFilters()
