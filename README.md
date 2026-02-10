@@ -21,16 +21,6 @@ Enable the feature in OrchardCore admin: **Configuration → Features → Buzz L
 
 Once enabled, a **Liquid** button appears in the admin toolbar. Click it to open the reference modal.
 
-### Context Modes
-
-The modal supports three context modes:
-
-| Mode | Output | Use Case |
-|------|--------|----------|
-| Template | `{{ Model.ContentItem.Content.Part.Field.Text }}` | Razor/Liquid templates |
-| Workflow | `{{ ContentItem.Content.Part.Field.Text }}` | Workflow expressions |
-| Widget | `{% assign value = Model.ContentItem... %}` | Widget templates |
-
 ### Including Content Fields
 
 By default, content fields are not shown. To include a field:

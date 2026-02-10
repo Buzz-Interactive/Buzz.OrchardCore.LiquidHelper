@@ -10,8 +10,6 @@
             const error = ref(null);
             const searchQuery = ref('');
             const activeTab = ref('all');
-            const context = ref('template');
-            const showUndocumented = ref(true);
             const copyFeedback = ref(null);
 
             // Focus tracking — stores the editor that was focused before the modal opened
@@ -37,11 +35,9 @@
                 return aOc - bOc;
             }
 
+            // Documented filters only (excludes undocumented)
             const filteredFilters = computed(() => {
-                var list = filters.value;
-                if (!showUndocumented.value) {
-                    list = list.filter(f => f.source !== 'Unknown');
-                }
+                var list = filters.value.filter(f => f.source !== 'Unknown');
                 if (searchQuery.value) {
                     const q = searchQuery.value.toLowerCase();
                     list = list.filter(f =>
@@ -51,6 +47,24 @@
                     );
                 }
                 return list.slice().sort(ocFirst);
+            });
+
+            // Undocumented filters only
+            const undocumentedFilters = computed(() => {
+                var list = filters.value.filter(f => f.source === 'Unknown');
+                if (searchQuery.value) {
+                    const q = searchQuery.value.toLowerCase();
+                    list = list.filter(f =>
+                        f.name.toLowerCase().includes(q) ||
+                        f.category.toLowerCase().includes(q)
+                    );
+                }
+                return list.slice().sort((a, b) => a.name.localeCompare(b.name));
+            });
+
+            // Count of undocumented filters
+            const undocumentedCount = computed(() => {
+                return undocumentedFilters.value.length;
             });
 
             const filteredTags = computed(() => {
@@ -162,6 +176,13 @@
                 var tab = activeTab.value;
                 var items = [];
 
+                // Undocumented tab - show only undocumented filters
+                if (tab === 'undocumented') {
+                    var uf = undocumentedFilters.value;
+                    if (uf.length) items.push({ type: 'undocumented', heading: 'Undocumented Filters', items: uf });
+                    return items;
+                }
+
                 if (tab === 'all' || tab.startsWith('filter:')) {
                     var f = filteredFilters.value;
                     if (tab.startsWith('filter:'))
@@ -231,16 +252,9 @@
                 return visibleItems.value.length === 0;
             });
 
-            // Get expression for a content field based on context
+            // Get expression for a content field
             function getFieldExpression(field) {
-                var path = context.value === 'template'
-                    ? field.templatePath
-                    : field.workflowPath;
-
-                if (context.value === 'widget') {
-                    return '{% assign value = ' + field.templatePath + ' %}';
-                }
-                return '{{ ' + path + ' }}';
+                return '{{ ' + field.templatePath + ' }}';
             }
 
             // Copy to clipboard
@@ -499,8 +513,6 @@
                 error: error,
                 searchQuery: searchQuery,
                 activeTab: activeTab,
-                context: context,
-                showUndocumented: showUndocumented,
                 copyFeedback: copyFeedback,
                 insertFeedback: insertFeedback,
                 lastEditor: lastEditor,
@@ -508,6 +520,8 @@
                 filteredTags: filteredTags,
                 filteredFields: filteredFields,
                 filteredExtensionItems: filteredExtensionItems,
+                undocumentedFilters: undocumentedFilters,
+                undocumentedCount: undocumentedCount,
                 filterCategories: filterCategories,
                 tagCategories: tagCategories,
                 extensionCategories: extensionCategories,
@@ -529,24 +543,6 @@
         /* html */
         `
             <div>
-                <div class="d-flex align-items-center justify-content-end mb-3">
-                    <label class="form-label mb-0 me-2 small text-muted">Context:</label>
-                    <select class="form-select form-select-sm" style="max-width: 140px" v-model="context">
-                        <option value="template">Template</option>
-                        <option value="workflow">Workflow</option>
-                        <option value="widget">Widget</option>
-                    </select>
-                    <div class="form-check form-switch ms-3 mb-0">
-                        <input class="form-check-input" type="checkbox" id="lhShowUndocumented" v-model="showUndocumented">
-                        <label class="form-check-label small text-muted" for="lhShowUndocumented">Undocumented</label>
-                        <i class="fa-solid fa-question-circle text-muted ms-1 lh-hint-icon"
-                           data-bs-toggle="popover"
-                           data-bs-trigger="focus"
-                           data-bs-placement="bottom"
-                           tabindex="0"
-                           data-bs-content="Undocumented filters are discovered at runtime but have no description or metadata in the manifest."></i>
-                    </div>
-                </div>
                 <div v-if="loading" class="text-center py-4">
                     <div class="spinner-border spinner-border-sm" role="status">
                         <span class="visually-hidden">Loading...</span>
@@ -563,27 +559,33 @@
                 <div v-else class="row">
                     <div class="col-sm-3 col-md-3 col-lg-2">
                         <div class="mb-3">
-                            <input type="search" class="form-control" placeholder="Filter..." v-model="searchQuery">
+                            <input type="search" class="form-control" placeholder="Search..." v-model="searchQuery">
                         </div>
                         <ul class="nav nav-pills flex-column">
                             <li class="nav-item">
                                 <button class="nav-link" :class="{ active: activeTab === 'all' }"
-                                        @click="activeTab = 'all'">All</button>
+                                        @click="activeTab = 'all'">
+                                    <span class="nav-label">All</span>
+                                </button>
                             </li>
 
                             <li class="nav-section-heading">Filters</li>
                             <li class="nav-item" v-for="cat in filterCategories" :key="'fc-' + cat">
                                 <button class="nav-link" :class="{ active: activeTab === 'filter:' + cat }"
+                                        :title="cat"
                                         @click="activeTab = 'filter:' + cat">
-                                    {{ cat }} <span class="badge">{{ categoryCount('filter', cat) }}</span>
+                                    <span class="nav-label">{{ cat }}</span>
+                                    <span class="badge">{{ categoryCount('filter', cat) }}</span>
                                 </button>
                             </li>
 
                             <li class="nav-section-heading">Tags</li>
                             <li class="nav-item" v-for="cat in tagCategories" :key="'tc-' + cat">
                                 <button class="nav-link" :class="{ active: activeTab === 'tag:' + cat }"
+                                        :title="cat"
                                         @click="activeTab = 'tag:' + cat">
-                                    {{ cat }} <span class="badge">{{ categoryCount('tag', cat) }}</span>
+                                    <span class="nav-label">{{ cat }}</span>
+                                    <span class="badge">{{ categoryCount('tag', cat) }}</span>
                                 </button>
                             </li>
 
@@ -591,7 +593,8 @@
                             <li class="nav-item">
                                 <button class="nav-link" :class="{ active: activeTab === 'fields' }"
                                         @click="activeTab = 'fields'">
-                                    Fields <span class="badge">{{ filteredFields.length }}</span>
+                                    <span class="nav-label">Fields</span>
+                                    <span class="badge">{{ filteredFields.length }}</span>
                                 </button>
                             </li>
 
@@ -599,17 +602,29 @@
                                 <li class="nav-section-heading">{{ cat.name }}</li>
                                 <li class="nav-item" v-for="sub in extensionSubcategories(cat.name)" :key="'ext-' + cat.name + '-' + sub">
                                     <button class="nav-link" :class="{ active: activeTab === 'ext:' + cat.name + ':' + sub }"
+                                            :title="sub || '(No group)'"
                                             @click="activeTab = 'ext:' + cat.name + ':' + sub">
-                                        {{ sub || '(No group)' }} <span class="badge">{{ extensionSubcategoryItems(cat.name, sub).length }}</span>
+                                        <span class="nav-label">{{ sub || '(No group)' }}</span>
+                                        <span class="badge">{{ extensionSubcategoryItems(cat.name, sub).length }}</span>
                                     </button>
                                 </li>
                                 <li class="nav-item" v-if="extensionSubcategories(cat.name).length === 0">
                                     <button class="nav-link" :class="{ active: activeTab === 'ext:' + cat.name }"
                                             @click="activeTab = 'ext:' + cat.name">
-                                        All <span class="badge">{{ extensionCategoryCount(cat.name) }}</span>
+                                        <span class="nav-label">All</span>
+                                        <span class="badge">{{ extensionCategoryCount(cat.name) }}</span>
                                     </button>
                                 </li>
                             </template>
+
+                            <li class="nav-section-heading" v-if="undocumentedCount > 0">Other</li>
+                            <li class="nav-item" v-if="undocumentedCount > 0">
+                                <button class="nav-link" :class="{ active: activeTab === 'undocumented' }"
+                                        @click="activeTab = 'undocumented'">
+                                    <span class="nav-label">Undocumented</span>
+                                    <span class="badge">{{ undocumentedCount }}</span>
+                                </button>
+                            </li>
                         </ul>
                     </div>
                     <div class="col-sm-9 col-md-9 col-lg-10">
@@ -618,12 +633,11 @@
                             <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-2 mb-3">
                                 <template v-if="section.type === 'filters'">
                                     <div class="col" v-for="item in section.items" :key="'f-' + item.name">
-                                        <div class="card h-100" :class="{ 'lh-card-oc': item.source && item.source.startsWith('OrchardCore'), 'lh-card-undocumented': item.source === 'Unknown' }">
+                                        <div class="card h-100" :class="{ 'lh-card-oc': item.source && item.source.startsWith('OrchardCore') }">
                                             <div class="card-body py-2 px-3 d-flex flex-column">
                                                 <div class="d-flex align-items-center mb-1">
                                                     <strong class="lh-card-name">{{ item.name }}</strong>
-                                                    <span v-if="item.source === 'Unknown'" class="badge bg-warning text-dark ms-auto">undocumented</span>
-                                                    <span class="badge bg-light text-dark" :class="{ 'ms-auto': item.source !== 'Unknown', 'ms-1': item.source === 'Unknown' }">{{ item.category }}</span>
+                                                    <span class="badge bg-light text-dark ms-auto">{{ item.category }}</span>
                                                     <button class="lh-copy-btn ms-2" :class="{ copied: copyFeedback === item.name }"
                                                             title="Copy to clipboard"
                                                             @click="copyToClipboard(item.syntax, item.name)">
@@ -631,7 +645,7 @@
                                                     </button>
                                                 </div>
                                                 <p v-if="item.description" class="lh-card-desc">{{ item.description }}</p>
-                                                <span v-if="item.source && item.source !== 'Unknown'" class="lh-card-source">{{ item.source }}</span>
+                                                <span v-if="item.source" class="lh-card-source">{{ item.source }}</span>
                                                 <div class="lh-card-footer">
                                                     <code class="lh-card-code">{{ item.syntax }}</code>
                                                 </div>
@@ -748,6 +762,26 @@
                                             </div>
                                         </div>
                                     </template>
+                                </template>
+                                <template v-if="section.type === 'undocumented'">
+                                    <div class="col" v-for="item in section.items" :key="'u-' + item.name">
+                                        <div class="card h-100 lh-card-undocumented">
+                                            <div class="card-body py-2 px-3 d-flex flex-column">
+                                                <div class="d-flex align-items-center mb-1">
+                                                    <strong class="lh-card-name">{{ item.name }}</strong>
+                                                    <span class="badge bg-light text-dark ms-auto">{{ item.category }}</span>
+                                                    <button class="lh-copy-btn ms-2" :class="{ copied: copyFeedback === item.name }"
+                                                            title="Copy to clipboard"
+                                                            @click="copyToClipboard(item.syntax, item.name)">
+                                                        <i :class="copyFeedback === item.name ? 'fa-solid fa-check' : 'fa-regular fa-copy'"></i>
+                                                    </button>
+                                                </div>
+                                                <div class="lh-card-footer">
+                                                    <code class="lh-card-code">{{ item.syntax }}</code>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </template>
                             </div>
                         </div>

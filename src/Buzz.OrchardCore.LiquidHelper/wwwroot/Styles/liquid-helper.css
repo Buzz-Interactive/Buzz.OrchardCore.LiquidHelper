@@ -134,6 +134,15 @@
     border-radius: 0.375rem;
     color: var(--bs-body-color, #212529);
     white-space: nowrap;
+    overflow: hidden;
+}
+
+/* Truncate the text label, not the badge */
+#liquidHelperModal .nav-pills .nav-link .nav-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex: 1;
+    min-width: 0;
 }
 
 #liquidHelperModal .nav-pills .nav-link:hover:not(.active) {
