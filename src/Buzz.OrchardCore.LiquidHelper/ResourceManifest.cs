@@ -28,6 +28,11 @@ public sealed class ResourceManagementOptionsConfiguration
             .DefineStyle("liquid-helper")
             .SetUrl("~/Buzz.OrchardCore.LiquidHelper/Styles/liquid-helper.css")
             .SetVersion("1.0.0");
+
+        _manifest
+            .DefineScript("liquid-helper-devtools")
+            .SetUrl("~/Buzz.OrchardCore.LiquidHelper/Scripts/liquid-helper-devtools.js")
+            .SetVersion("1.0.0");
     }
 
     public void Configure(ResourceManagementOptions options)

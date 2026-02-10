@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Buzz.OrchardCore.LiquidHelper.Models;
 
@@ -10,4 +11,14 @@ public interface ILiquidHelperDictionaryService
     /// </summary>
     /// <param name="scope">The current controller name for scope filtering. Null or empty returns all items.</param>
     Task<LiquidHelperApiResponse> GetDictionaryAsync(string scope = null);
+
+    /// <summary>
+    /// Gets a map of field type names to their accessible property names.
+    /// </summary>
+    Dictionary<string, string[]> GetFieldPropertyMap();
+
+    /// <summary>
+    /// Gets a map of part type names to their accessible property names.
+    /// </summary>
+    Dictionary<string, string[]> GetPartPropertyMap();
 }

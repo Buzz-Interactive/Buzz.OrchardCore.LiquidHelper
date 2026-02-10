@@ -41,6 +41,8 @@ public sealed class LiquidHelperSettingsDisplayDriver : SiteDisplayDriver<Liquid
             model.ShowContentFields = settings.ShowContentFields;
             model.ShowExtensions = settings.ShowExtensions;
             model.ShowUndocumented = settings.ShowUndocumented;
+            model.ShowCopyJson = settings.ShowCopyJson;
+            model.ShowGenerateLiquid = settings.ShowGenerateLiquid;
         }).Location("Content:3")
         .OnGroup(SettingsGroupId);
     }
@@ -63,6 +65,8 @@ public sealed class LiquidHelperSettingsDisplayDriver : SiteDisplayDriver<Liquid
         settings.ShowContentFields = model.ShowContentFields;
         settings.ShowExtensions = model.ShowExtensions;
         settings.ShowUndocumented = model.ShowUndocumented;
+        settings.ShowCopyJson = model.ShowCopyJson;
+        settings.ShowGenerateLiquid = model.ShowGenerateLiquid;
 
         return await EditAsync(site, settings, context);
     }

@@ -30,6 +30,7 @@ public sealed class LiquidHelperDictionaryService : ILiquidHelperDictionaryServi
     private static Dictionary<string, LiquidFilterInfo> _cachedFilterMetadata;
     private static IReadOnlyList<LiquidTagInfo> _cachedTags;
     private static Dictionary<string, string[]> _cachedFieldPropertyMap;
+    private static Dictionary<string, string[]> _cachedPartPropertyMap;
     private static readonly object _cacheLock = new();
 
     /// <summary>
@@ -240,7 +241,7 @@ public sealed class LiquidHelperDictionaryService : ILiquidHelperDictionaryServi
     /// Builds a map of field type names to their accessible property names
     /// by reflecting over all registered content field types.
     /// </summary>
-    private Dictionary<string, string[]> GetFieldPropertyMap()
+    public Dictionary<string, string[]> GetFieldPropertyMap()
     {
         if (_cachedFieldPropertyMap is not null)
         {
@@ -265,6 +266,38 @@ public sealed class LiquidHelperDictionaryService : ILiquidHelperDictionaryServi
 
             _cachedFieldPropertyMap = map;
             return _cachedFieldPropertyMap;
+        }
+    }
+
+    /// <summary>
+    /// Builds a map of part type names to their accessible property names
+    /// by reflecting over all registered content part types.
+    /// </summary>
+    public Dictionary<string, string[]> GetPartPropertyMap()
+    {
+        if (_cachedPartPropertyMap is not null)
+        {
+            return _cachedPartPropertyMap;
+        }
+
+        lock (_cacheLock)
+        {
+            if (_cachedPartPropertyMap is not null)
+            {
+                return _cachedPartPropertyMap;
+            }
+
+            var map = new Dictionary<string, string[]>();
+
+            foreach (var partOption in _contentOptions.ContentPartOptions)
+            {
+                var partTypeName = partOption.Type.Name;
+                var properties = DiscoverFieldProperties(partOption.Type);
+                map[partTypeName] = properties;
+            }
+
+            _cachedPartPropertyMap = map;
+            return _cachedPartPropertyMap;
         }
     }
 
