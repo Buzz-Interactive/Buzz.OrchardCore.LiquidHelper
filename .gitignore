@@ -17,6 +17,9 @@ obj/
 .DS_Store
 Thumbs.db
 
+## Local instructions
+.instructions-for-git
+
 ## OC
 App_Data/
 samples/Buzz.OrchardCore.LiquidHelper.Sample.Web/wwwroot/

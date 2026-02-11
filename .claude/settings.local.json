@@ -19,7 +19,9 @@
       "Bash(dotnet msbuild:*)",
       "Bash(ls:*)",
       "Bash(dotnet script:*)",
-      "Bash(dotnet pack:*)"
+      "Bash(dotnet pack:*)",
+      "Bash(gh api:*)",
+      "Bash(python3:*)"
     ]
   }
 }
