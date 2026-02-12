@@ -324,22 +324,44 @@ Clicking "Contact Form" displays just those items:
 
 ## Development
 
-### Building
+### Frontend (Assets)
+
+The modal UI is a Vue 3 application written in TypeScript and bundled with [Vite](https://vite.dev/). Vue 3 is compiled **inside** the output bundle so it never exposes a global `window.Vue`, avoiding conflicts with OrchardCore's Vue 2 on pages where both are loaded (e.g. Forms).
+
+This approach was inspired by the OrchardCore [`skrypt/media-gallery-vue3`](https://github.com/OrchardCMS/OrchardCore/tree/skrypt/media-gallery-vue3) branch, which uses the same pattern to run Vue 2 and Vue 3 side-by-side in the Media module.
+
+Source files live in `src/Buzz.OrchardCore.LiquidHelper/Assets/src/`. Build output goes to `wwwroot/Scripts/`.
 
 ```bash
-dotnet build
+cd src/Buzz.OrchardCore.LiquidHelper/Assets
+
+# Install dependencies (first time only)
+npm install
+
+# Build production (minified) + development bundles
+npm run build
+
+# Watch for changes during development (rebuilds on save)
+npm run watch
 ```
 
-### Running the Sample
+This produces:
+- `wwwroot/Scripts/liquid-helper.min.js` — production (minified)
+- `wwwroot/Scripts/liquid-helper.js` — development (unminified, with source map)
+
+> **Note:** `wwwroot/Scripts/liquid-helper.js` is a build output, not a hand-edited file. Always edit the TypeScript source in `Assets/src/` and rebuild.
+
+### .NET
 
 ```bash
+# Build the module
+dotnet build
+
+# Run the sample site
 cd samples/Buzz.OrchardCore.LiquidHelper.Sample.Web
 dotnet run
-```
 
-### Running Tests
-
-```bash
+# Run tests
 dotnet test
 ```
 
